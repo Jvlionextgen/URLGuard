@@ -94,7 +94,19 @@ def build_indicator_row(indicator: ThreatIndicator) -> QFrame:
     return row
 
 
-def build_result_card(result: AnalysisResult) -> QFrame:
+_SIMPLE_MESSAGES: dict[RiskLevel, str] = {
+    RiskLevel.LOW: "This URL appears safe. No significant threats were found.",
+    RiskLevel.MEDIUM: "This URL has some suspicious characteristics. Be cautious.",
+    RiskLevel.HIGH: "This URL shows signs of danger. Avoid entering personal data.",
+    RiskLevel.CRITICAL: "This URL is very dangerous. Do not interact with it.",
+}
+
+
+def build_result_card(
+    result: AnalysisResult,
+    detailed: bool = True,
+    on_toggle: Callable[[], None] | None = None,
+) -> QFrame:
     level = result.score.risk_level
     color = RISK_COLORS[level]
 
@@ -111,45 +123,51 @@ def build_result_card(result: AnalysisResult) -> QFrame:
 
     top = QHBoxLayout()
     top.setSpacing(24)
-
     gauge = ScoreGauge(result.score.value, level)
     top.addWidget(gauge)
 
-    details = QVBoxLayout()
-    details.setSpacing(6)
-
+    info = QVBoxLayout()
+    info.setSpacing(6)
     host = QLabel(result.url.host)
     host.setFont(QFont("Segoe UI", 16, QFont.Weight.Bold))
     host.setStyleSheet(f"color: {Colors.TEXT};")
-    details.addWidget(host)
+    info.addWidget(host)
 
-    url_label = QLabel(result.url.raw_url)
-    url_label.setFont(QFont("Cascadia Code", 11))
-    url_label.setStyleSheet(f"color: {Colors.TEXT_SECONDARY};")
-    url_label.setWordWrap(True)
-    details.addWidget(url_label)
+    if detailed:
+        url_label = QLabel(result.url.raw_url)
+        url_label.setFont(QFont("Cascadia Code", 11))
+        url_label.setStyleSheet(f"color: {Colors.TEXT_SECONDARY};")
+        url_label.setWordWrap(True)
+        info.addWidget(url_label)
 
     time_str = result.analyzed_at.strftime("%b %d, %Y at %H:%M")
     time_label = QLabel(time_str)
     time_label.setStyleSheet(f"color: {Colors.TEXT_MUTED}; font-size: 11px;")
-    details.addWidget(time_label)
+    info.addWidget(time_label)
+    info.addSpacing(4)
 
-    details.addSpacing(4)
-
-    if result.indicators:
+    if detailed:
         n = result.indicator_count
-        count_text = f"{n} threat{'s' if n != 1 else ''} detected"
+        summary = f"{n} threat{'s' if n != 1 else ''} detected" if n else "No threats detected"
     else:
-        count_text = "No threats detected"
-    count_label = QLabel(count_text)
-    count_label.setStyleSheet(f"color: {color}; font-weight: bold;")
-    details.addWidget(count_label)
-    details.addStretch()
-
-    top.addLayout(details, 1)
+        summary = _SIMPLE_MESSAGES[level]
+    summary_label = QLabel(summary)
+    summary_label.setWordWrap(True)
+    summary_label.setStyleSheet(f"color: {color}; font-weight: bold;")
+    info.addWidget(summary_label)
+    info.addStretch()
+    top.addLayout(info, 1)
     card_layout.addLayout(top)
 
-    if result.indicators:
+    if on_toggle is not None:
+        toggle_btn = QPushButton("Show Details" if not detailed else "Show Summary")
+        toggle_btn.setObjectName("action_btn")
+        toggle_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        toggle_btn.setMinimumHeight(32)
+        toggle_btn.clicked.connect(on_toggle)
+        card_layout.addWidget(toggle_btn)
+
+    if detailed and result.indicators:
         sep = QFrame()
         sep.setFixedHeight(1)
         sep.setStyleSheet(f"background-color: {Colors.BORDER_MUTED};")
@@ -229,3 +247,26 @@ def build_history_row(
         layout.addWidget(del_btn)
 
     return row
+
+
+def build_loading_label() -> QLabel:
+    label = QLabel("Analyzing URL \u2014 checking network indicators...")
+    label.setObjectName("loading_indicator")
+    label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    label.setStyleSheet(
+        f"color: {Colors.ACCENT}; background-color: {Colors.LOADING_BG};"
+        f" border: 1px solid {Colors.LOADING_BORDER};"
+        " border-radius: 8px; padding: 16px;"
+    )
+    return label
+
+
+def build_error_label(message: str) -> QLabel:
+    label = QLabel(f"Error: {message}")
+    label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    label.setStyleSheet(
+        f"color: {Colors.DANGER}; background-color: {Colors.ERROR_BG};"
+        f" border: 1px solid {Colors.ERROR_BORDER};"
+        " border-radius: 8px; padding: 16px;"
+    )
+    return label
