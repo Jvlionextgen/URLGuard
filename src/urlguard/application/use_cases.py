@@ -1,9 +1,11 @@
 from __future__ import annotations
 
-from urlguard.domain.entities import AnalysisResult
-from urlguard.domain.repositories import AnalysisRepository
-from urlguard.domain.services import PhishingAnalyzer
-from urlguard.domain.value_objects import URLComponents
+from urlguard.domain import (
+    AnalysisRepository,
+    AnalysisResult,
+    PhishingAnalyzer,
+    URLComponents,
+)
 
 
 class AnalyzeURL:
