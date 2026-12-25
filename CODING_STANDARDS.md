@@ -14,7 +14,12 @@ Every checkbox in the PR template must be honestly resolved — checked when don
 
 ## Cross-layer imports
 
-Domain layer boundary is enforced by the commit hook and CI (`grep` for forbidden imports). The reviewer verifies the remaining boundaries: `application` must not import from `infrastructure` or `interface`; `infrastructure` must not import from `application` or `interface`.
+Automated by hook and CI:
+- Domain must not import from any other layer
+- Cross-layer imports must use `__init__.py` (not internal modules)
+- `tests/unit/` must not import from `infrastructure`
+
+The reviewer verifies layer **direction** violations that use `__init__.py` (not caught by grep): `application` must not import from `infrastructure` or `interface`; `infrastructure` must not import from `application` or `interface`.
 
 ## Test quality
 
