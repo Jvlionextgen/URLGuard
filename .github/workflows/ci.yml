@@ -63,5 +63,8 @@ jobs:
       - name: Mypy
         run: mypy src/
 
-      - name: Tests
+      - name: Unit tests
         run: pytest tests/unit/ -q
+
+      - name: Integration tests
+        run: pytest tests/integration/ -q
