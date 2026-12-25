@@ -54,6 +54,9 @@ class TestIndicatorType:
             "SUSPICIOUS_KEYWORD",
             "SUSPICIOUS_TLD",
             "NO_HTTPS",
+            "REDIRECT_CHAIN",
+            "SSL_INVALID",
+            "SUSPICIOUS_REDIRECT",
         }
         actual = {member.name for member in IndicatorType}
         assert expected == actual
