@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QPainter, QPaintEvent, QPen
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from urlguard.domain import AnalysisResult, RiskLevel, ThreatIndicator
 from urlguard.interface.theme import RISK_BG, RISK_COLORS, Colors
@@ -164,7 +166,10 @@ def build_result_card(result: AnalysisResult) -> QFrame:
     return card
 
 
-def build_history_row(result: AnalysisResult) -> QFrame:
+def build_history_row(
+    result: AnalysisResult,
+    on_delete: Callable[[], None] | None = None,
+) -> QFrame:
     level = result.score.risk_level
     color = RISK_COLORS[level]
     bg = RISK_BG[level]
@@ -210,5 +215,17 @@ def build_history_row(result: AnalysisResult) -> QFrame:
     badge.setFixedWidth(80)
     badge.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
     layout.addWidget(badge)
+
+    if on_delete is not None:
+        del_btn = QPushButton("\u00d7")
+        del_btn.setObjectName("delete_row_btn")
+        del_btn.setFixedSize(28, 28)
+        del_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        del_btn.setStyleSheet(
+            f"color: {Colors.TEXT_MUTED}; background: transparent;"
+            " border: none; font-size: 16px; font-weight: bold;"
+        )
+        del_btn.clicked.connect(on_delete)
+        layout.addWidget(del_btn)
 
     return row

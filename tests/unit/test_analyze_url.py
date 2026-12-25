@@ -1,3 +1,5 @@
+from datetime import datetime
+
 import pytest
 
 from urlguard.application import AnalyzeURL
@@ -55,6 +57,9 @@ class FakeAnalysisRepository(AnalysisRepository):
 
     def clear(self) -> None:
         self.saved.clear()
+
+    def delete(self, analyzed_at: datetime) -> None:
+        self.saved = [r for r in self.saved if r.analyzed_at != analyzed_at]
 
 
 class TestAnalyzeURLWithRepository:

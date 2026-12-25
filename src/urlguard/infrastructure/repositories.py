@@ -29,6 +29,9 @@ class InMemoryAnalysisRepository:
     def clear(self) -> None:
         self._results.clear()
 
+    def delete(self, analyzed_at: datetime) -> None:
+        self._results = [r for r in self._results if r.analyzed_at != analyzed_at]
+
 
 class JsonFileAnalysisRepository:
     def __init__(self, path: Path) -> None:
@@ -49,6 +52,14 @@ class JsonFileAnalysisRepository:
     def clear(self) -> None:
         if self._path.exists():
             self._path.unlink()
+
+    def delete(self, analyzed_at: datetime) -> None:
+        results = [r for r in self._load_existing() if r.analyzed_at != analyzed_at]
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        self._path.write_text(
+            json.dumps([_serialize(r) for r in results], indent=2),
+            encoding="utf-8",
+        )
 
     def _load_existing(self) -> list[AnalysisResult]:
         if not self._path.exists():

@@ -1,5 +1,6 @@
 import csv
 import io
+from datetime import datetime
 
 from urlguard.application import AnalyzeURL, ExportHistoryCSV
 from urlguard.domain import AnalysisRepository, AnalysisResult
@@ -17,6 +18,9 @@ class FakeAnalysisRepository:
 
     def clear(self) -> None:
         self.saved.clear()
+
+    def delete(self, analyzed_at: datetime) -> None:
+        self.saved = [r for r in self.saved if r.analyzed_at != analyzed_at]
 
 
 class TestExportHistoryCSV:

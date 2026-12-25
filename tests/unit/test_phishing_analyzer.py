@@ -78,6 +78,28 @@ class TestHomoglyph:
         assert IndicatorType.HOMOGLYPH not in _analyze("https://example.com")
 
 
+class TestExcessiveSubdomains:
+    def test_flags_many_subdomains(self) -> None:
+        assert IndicatorType.EXCESSIVE_SUBDOMAINS in _analyze("https://login.secure.bank.evil.com")
+
+    def test_does_not_flag_www_subdomain(self) -> None:
+        assert IndicatorType.EXCESSIVE_SUBDOMAINS not in _analyze("https://www.google.com")
+
+    def test_does_not_flag_single_subdomain(self) -> None:
+        assert IndicatorType.EXCESSIVE_SUBDOMAINS not in _analyze("https://mail.google.com")
+
+
+class TestURLShortener:
+    def test_flags_bitly(self) -> None:
+        assert IndicatorType.URL_SHORTENER in _analyze("https://bit.ly/abc123")
+
+    def test_flags_tinyurl(self) -> None:
+        assert IndicatorType.URL_SHORTENER in _analyze("https://tinyurl.com/xyz")
+
+    def test_does_not_flag_normal_domain(self) -> None:
+        assert IndicatorType.URL_SHORTENER not in _analyze("https://google.com")
+
+
 class TestCombinedAnalysis:
     def test_phishing_url_has_multiple_indicators(self) -> None:
         indicators = _analyze("http://g00gle-login.xyz/verify/account/secure/auth")
