@@ -37,3 +37,5 @@ class IndicatorType(Enum):
     REDIRECT_CHAIN = "redirect_chain"
     SSL_INVALID = "ssl_invalid"
     SUSPICIOUS_REDIRECT = "suspicious_redirect"
+    EXCESSIVE_SUBDOMAINS = "excessive_subdomains"
+    URL_SHORTENER = "url_shortener"

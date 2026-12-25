@@ -57,6 +57,8 @@ class TestIndicatorType:
             "REDIRECT_CHAIN",
             "SSL_INVALID",
             "SUSPICIOUS_REDIRECT",
+            "EXCESSIVE_SUBDOMAINS",
+            "URL_SHORTENER",
         }
         actual = {member.name for member in IndicatorType}
         assert expected == actual

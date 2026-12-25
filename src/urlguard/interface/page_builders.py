@@ -84,6 +84,10 @@ def build_sidebar(
     return sidebar, nav_buttons
 
 
+class HistoryPageRefs(NamedTuple):
+    history_layout: QVBoxLayout
+
+
 class ScanPageRefs(NamedTuple):
     url_input: QLineEdit
     analyze_btn: QPushButton
@@ -154,4 +158,54 @@ def build_scan_page(on_analyze: Callable[[], None]) -> tuple[QWidget, ScanPageRe
         result_area=result_area,
         recent_layout=recent_layout,
     )
+    return scroll, refs
+
+
+def build_history_page(
+    on_export: Callable[[], None],
+    on_clear: Callable[[], None],
+) -> tuple[QWidget, HistoryPageRefs]:
+    scroll = QScrollArea()
+    scroll.setWidgetResizable(True)
+    scroll.setFrameShape(QFrame.Shape.NoFrame)
+
+    content = QWidget()
+    content.setStyleSheet("background: transparent;")
+    layout = QVBoxLayout(content)
+    layout.setContentsMargins(32, 28, 32, 28)
+    layout.setSpacing(20)
+
+    title = QLabel("Analysis History")
+    title.setFont(QFont("Segoe UI", 22, QFont.Weight.Bold))
+    layout.addWidget(title)
+
+    header_row = QHBoxLayout()
+    header_col = QVBoxLayout()
+    subtitle = QLabel("All past URL analyses")
+    subtitle.setStyleSheet(f"color: {Colors.TEXT_SECONDARY};")
+    header_col.addWidget(subtitle)
+    header_row.addLayout(header_col, 1)
+
+    export_btn = QPushButton("Export CSV")
+    export_btn.setObjectName("action_btn")
+    export_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+    export_btn.setMinimumHeight(36)
+    export_btn.clicked.connect(on_export)
+    header_row.addWidget(export_btn)
+
+    clear_btn = QPushButton("Clear All")
+    clear_btn.setObjectName("danger_btn")
+    clear_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+    clear_btn.setMinimumHeight(36)
+    clear_btn.clicked.connect(on_clear)
+    header_row.addWidget(clear_btn)
+    layout.addLayout(header_row)
+
+    history_layout = QVBoxLayout()
+    history_layout.setSpacing(6)
+    layout.addLayout(history_layout)
+    layout.addStretch()
+
+    scroll.setWidget(content)
+    refs = HistoryPageRefs(history_layout=history_layout)
     return scroll, refs

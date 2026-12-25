@@ -3,16 +3,13 @@ from __future__ import annotations
 import contextlib
 
 from PySide6.QtCore import Qt, QThread, Signal
-from PySide6.QtGui import QCloseEvent, QFont
+from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
     QFileDialog,
-    QFrame,
     QHBoxLayout,
     QLabel,
     QMainWindow,
     QMessageBox,
-    QPushButton,
-    QScrollArea,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -21,11 +18,12 @@ from PySide6.QtWidgets import (
 from urlguard.application import (
     AnalyzeURL,
     ClearHistory,
+    DeleteAnalysis,
     ExportHistoryCSV,
     GetAnalysisHistory,
 )
 from urlguard.domain import AnalysisResult, URLGuardError
-from urlguard.interface.page_builders import build_scan_page, build_sidebar
+from urlguard.interface.page_builders import build_history_page, build_scan_page, build_sidebar
 from urlguard.interface.theme import Colors
 from urlguard.interface.widgets import build_history_row, build_result_card
 
@@ -59,12 +57,14 @@ class MainWindow(QMainWindow):
         use_case: AnalyzeURL,
         history_use_case: GetAnalysisHistory,
         clear_history_use_case: ClearHistory,
+        delete_analysis_use_case: DeleteAnalysis,
         export_csv_use_case: ExportHistoryCSV,
     ) -> None:
         super().__init__()
         self._use_case = use_case
         self._history_use_case = history_use_case
         self._clear_history_use_case = clear_history_use_case
+        self._delete_analysis_use_case = delete_analysis_use_case
         self._export_csv_use_case = export_csv_use_case
         self._worker: _AnalysisWorker | None = None
 
@@ -90,7 +90,12 @@ class MainWindow(QMainWindow):
 
         self._stack = QStackedWidget()
         self._stack.addWidget(scan_page)
-        self._stack.addWidget(self._build_history_page())
+        history_page, history_refs = build_history_page(
+            on_export=self._on_export_csv,
+            on_clear=self._on_clear_history,
+        )
+        self._history_layout = history_refs.history_layout
+        self._stack.addWidget(history_page)
         root.addWidget(self._stack, 1)
 
         self._navigate(0)
@@ -181,51 +186,6 @@ class MainWindow(QMainWindow):
             if widget is not None:
                 widget.deleteLater()
 
-    def _build_history_page(self) -> QWidget:
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.Shape.NoFrame)
-
-        content = QWidget()
-        content.setStyleSheet("background: transparent;")
-        layout = QVBoxLayout(content)
-        layout.setContentsMargins(32, 28, 32, 28)
-        layout.setSpacing(20)
-
-        title = QLabel("Analysis History")
-        title.setFont(QFont("Segoe UI", 22, QFont.Weight.Bold))
-        layout.addWidget(title)
-
-        header_row = QHBoxLayout()
-        header_col = QVBoxLayout()
-        subtitle = QLabel("All past URL analyses")
-        subtitle.setStyleSheet(f"color: {Colors.TEXT_SECONDARY};")
-        header_col.addWidget(subtitle)
-        header_row.addLayout(header_col, 1)
-
-        export_btn = QPushButton("Export CSV")
-        export_btn.setObjectName("action_btn")
-        export_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        export_btn.setMinimumHeight(36)
-        export_btn.clicked.connect(self._on_export_csv)
-        header_row.addWidget(export_btn)
-
-        clear_btn = QPushButton("Clear All")
-        clear_btn.setObjectName("danger_btn")
-        clear_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        clear_btn.setMinimumHeight(36)
-        clear_btn.clicked.connect(self._on_clear_history)
-        header_row.addWidget(clear_btn)
-        layout.addLayout(header_row)
-
-        self._history_layout = QVBoxLayout()
-        self._history_layout.setSpacing(6)
-        layout.addLayout(self._history_layout)
-        layout.addStretch()
-
-        scroll.setWidget(content)
-        return scroll
-
     def _on_clear_history(self) -> None:
         reply = QMessageBox.question(
             self,
@@ -283,7 +243,22 @@ class MainWindow(QMainWindow):
             self._history_layout.addWidget(empty)
             return
         for result in reversed(history):
-            self._history_layout.addWidget(build_history_row(result))
+            ts = result.analyzed_at
+
+            def on_delete(_checked: bool = False, t: object = ts) -> None:
+                self._on_delete_entry(t)
+
+            self._history_layout.addWidget(build_history_row(result, on_delete=on_delete))
+
+    def _on_delete_entry(self, analyzed_at: object) -> None:
+        from datetime import datetime
+
+        if not isinstance(analyzed_at, datetime):
+            return
+        with contextlib.suppress(OSError):
+            self._delete_analysis_use_case.execute(analyzed_at)
+        self._refresh_history()
+        self._refresh_recent()
 
     @staticmethod
     def _clear_layout(layout: QVBoxLayout) -> None:

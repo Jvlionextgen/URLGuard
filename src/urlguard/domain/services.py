@@ -60,6 +60,21 @@ _HOMOGLYPH_MAP: dict[str, str] = {
 
 _HOMOGLYPH_PATTERN = re.compile(r"[" + re.escape("".join(_HOMOGLYPH_MAP.keys())) + r"]")
 
+_SUBDOMAIN_THRESHOLD = 3
+
+_URL_SHORTENERS = {
+    "bit.ly",
+    "tinyurl.com",
+    "t.co",
+    "is.gd",
+    "v.gd",
+    "ow.ly",
+    "buff.ly",
+    "rb.gy",
+    "shorturl.at",
+    "cutt.ly",
+}
+
 
 class PhishingAnalyzer:
     @staticmethod
@@ -73,6 +88,8 @@ class PhishingAnalyzer:
         indicators.extend(_check_path_depth(url))
         indicators.extend(_check_entropy(url))
         indicators.extend(_check_homoglyphs(url))
+        indicators.extend(_check_excessive_subdomains(url))
+        indicators.extend(_check_url_shortener(url))
 
         score = RiskScore.from_indicators(indicators)
 
@@ -176,6 +193,36 @@ def _check_homoglyphs(url: URLComponents) -> list[ThreatIndicator]:
                     f"Hostname '{url.host}' contains characters"
                     " that imitate letters (homoglyph attack)"
                 ),
+            )
+        ]
+    return []
+
+
+def _check_excessive_subdomains(url: URLComponents) -> list[ThreatIndicator]:
+    if url.is_ip_address:
+        return []
+    parts = url.host.split(".")
+    subdomain_count = len(parts) - 2
+    if subdomain_count >= _SUBDOMAIN_THRESHOLD:
+        return [
+            ThreatIndicator(
+                indicator_type=IndicatorType.EXCESSIVE_SUBDOMAINS,
+                severity=RiskLevel.MEDIUM,
+                weight=15,
+                description=(f"Excessive subdomains ({subdomain_count}) may hide the real domain"),
+            )
+        ]
+    return []
+
+
+def _check_url_shortener(url: URLComponents) -> list[ThreatIndicator]:
+    if url.host.lower() in _URL_SHORTENERS:
+        return [
+            ThreatIndicator(
+                indicator_type=IndicatorType.URL_SHORTENER,
+                severity=RiskLevel.MEDIUM,
+                weight=20,
+                description=(f"URL shortener '{url.host}' hides the real destination"),
             )
         ]
     return []

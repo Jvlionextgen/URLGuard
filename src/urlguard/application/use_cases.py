@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import io
+from datetime import datetime
 
 from urlguard.domain import (
     AnalysisRepository,
@@ -48,6 +49,14 @@ class GetAnalysisHistory:
 
     def execute(self) -> list[AnalysisResult]:
         return self._repository.find_all()
+
+
+class DeleteAnalysis:
+    def __init__(self, repository: AnalysisRepository) -> None:
+        self._repository = repository
+
+    def execute(self, analyzed_at: datetime) -> None:
+        self._repository.delete(analyzed_at)
 
 
 class ClearHistory:

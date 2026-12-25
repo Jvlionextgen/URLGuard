@@ -1,6 +1,7 @@
 from urlguard.application.use_cases import (
     AnalyzeURL,
     ClearHistory,
+    DeleteAnalysis,
     ExportHistoryCSV,
     GetAnalysisHistory,
 )
@@ -8,6 +9,7 @@ from urlguard.application.use_cases import (
 __all__ = [
     "AnalyzeURL",
     "ClearHistory",
+    "DeleteAnalysis",
     "ExportHistoryCSV",
     "GetAnalysisHistory",
 ]
