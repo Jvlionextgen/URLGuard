@@ -14,6 +14,8 @@ from urlguard.interface.theme import build_stylesheet
 
 def _history_path() -> Path:
     data_dir = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)
+    if not data_dir:
+        data_dir = str(Path.home() / ".urlguard")
     return Path(data_dir) / "history.json"
 
 
