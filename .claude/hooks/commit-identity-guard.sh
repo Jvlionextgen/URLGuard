@@ -39,6 +39,10 @@ for segment in "${segments[@]}"; do
 done
 [ "$armed" = 1 ] || exit 0
 repo=${CLAUDE_PROJECT_DIR:-.}
+current_branch=$(git -C "$repo" rev-parse --abbrev-ref HEAD 2>/dev/null) || current_branch=
+if [ "$current_branch" = "main" ] || [ "$current_branch" = "master" ]; then
+  block "Commit blocked: never commit directly on '$current_branch'. Create a feature branch first (git checkout -b feat/..., fix/..., etc.)."
+fi
 claude_identity() {
   if [ -z "$1$2" ]; then return 0; fi
   if [[ ${1,,} =~ (^|[^[:alnum:]_])claude([^[:alnum:]_]|$) ]]; then return 0; fi

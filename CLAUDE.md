@@ -63,6 +63,12 @@ TDD: Red → Green → Refactor. Domain tests (`tests/unit/`) must be pure — n
 
 Commits use inline `-m`, not heredocs (the commit hook parses `-m` directly).
 
+## Agent rules
+
+- **Branch first**: Always create a branch (`feat/`, `fix/`, `refactor/`, `docs/`, `test/`, `chore/`) before any commit. Never commit directly on `main`. The commit hook enforces this.
+- **No AI attribution**: Never add `Co-Authored-By`, `Generated with Claude`, or any AI/Claude/Anthropic signature to commits, PRs, or code. No AI comments in code.
+- **Never merge PRs**: Only create the PR. The user reviews and merges. Never run `gh pr merge`.
+
 ## Documentation
 
 When to update docs: see `CONTRIBUTING.md` → "Documentation updates".
