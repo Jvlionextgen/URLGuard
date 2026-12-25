@@ -67,12 +67,14 @@ class TestRiskScoreFromIndicators:
 
     def test_many_indicators_amplified_more(self) -> None:
         two = RiskScore.from_indicators([_indicator(15), _indicator(15)])
-        four = RiskScore.from_indicators([
-            _indicator(15),
-            _indicator(15),
-            _indicator(15),
-            _indicator(15),
-        ])
+        four = RiskScore.from_indicators(
+            [
+                _indicator(15),
+                _indicator(15),
+                _indicator(15),
+                _indicator(15),
+            ]
+        )
         assert four.value > two.value
 
     def test_capped_at_100(self) -> None:
@@ -81,14 +83,18 @@ class TestRiskScoreFromIndicators:
         assert score.value == 100
 
     def test_progressive_combination_example(self) -> None:
-        ip_only = RiskScore.from_indicators([
-            _indicator(25, IndicatorType.IP_ADDRESS),
-        ])
-        combined = RiskScore.from_indicators([
-            _indicator(25, IndicatorType.IP_ADDRESS),
-            _indicator(20, IndicatorType.SUSPICIOUS_KEYWORD),
-            _indicator(30, IndicatorType.HOMOGLYPH),
-        ])
+        ip_only = RiskScore.from_indicators(
+            [
+                _indicator(25, IndicatorType.IP_ADDRESS),
+            ]
+        )
+        combined = RiskScore.from_indicators(
+            [
+                _indicator(25, IndicatorType.IP_ADDRESS),
+                _indicator(20, IndicatorType.SUSPICIOUS_KEYWORD),
+                _indicator(30, IndicatorType.HOMOGLYPH),
+            ]
+        )
         assert combined.value > ip_only.value + 50
 
 

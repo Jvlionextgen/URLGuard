@@ -27,24 +27,16 @@ class TestIPAddress:
 
 class TestSuspiciousKeywords:
     def test_flags_login_in_path(self) -> None:
-        assert IndicatorType.SUSPICIOUS_KEYWORD in _analyze(
-            "https://example.com/login/verify"
-        )
+        assert IndicatorType.SUSPICIOUS_KEYWORD in _analyze("https://example.com/login/verify")
 
     def test_flags_signin_in_host(self) -> None:
-        assert IndicatorType.SUSPICIOUS_KEYWORD in _analyze(
-            "https://signin-example.com/page"
-        )
+        assert IndicatorType.SUSPICIOUS_KEYWORD in _analyze("https://signin-example.com/page")
 
     def test_flags_account_update(self) -> None:
-        assert IndicatorType.SUSPICIOUS_KEYWORD in _analyze(
-            "https://example.com/account/update"
-        )
+        assert IndicatorType.SUSPICIOUS_KEYWORD in _analyze("https://example.com/account/update")
 
     def test_does_not_flag_clean_url(self) -> None:
-        assert IndicatorType.SUSPICIOUS_KEYWORD not in _analyze(
-            "https://example.com/about"
-        )
+        assert IndicatorType.SUSPICIOUS_KEYWORD not in _analyze("https://example.com/about")
 
 
 class TestSuspiciousTLD:
@@ -63,21 +55,15 @@ class TestSuspiciousTLD:
 
 class TestPathDepth:
     def test_flags_deep_path(self) -> None:
-        assert IndicatorType.PATH_DEPTH in _analyze(
-            "https://example.com/a/b/c/d/e/login"
-        )
+        assert IndicatorType.PATH_DEPTH in _analyze("https://example.com/a/b/c/d/e/login")
 
     def test_does_not_flag_shallow_path(self) -> None:
-        assert IndicatorType.PATH_DEPTH not in _analyze(
-            "https://example.com/about"
-        )
+        assert IndicatorType.PATH_DEPTH not in _analyze("https://example.com/about")
 
 
 class TestEntropy:
     def test_flags_high_entropy_host(self) -> None:
-        assert IndicatorType.ENTROPY in _analyze(
-            "https://x7k9m2p4q8r1s3t5.com/page"
-        )
+        assert IndicatorType.ENTROPY in _analyze("https://x7k9m2p4q8r1s3t5.com/page")
 
     def test_does_not_flag_normal_host(self) -> None:
         assert IndicatorType.ENTROPY not in _analyze("https://google.com")
@@ -103,9 +89,7 @@ class TestCombinedAnalysis:
         assert IndicatorType.SUSPICIOUS_TLD in indicators
 
     def test_phishing_url_scores_high(self) -> None:
-        components = URLComponents.from_string(
-            "http://g00gle-login.xyz/verify/account/secure/auth"
-        )
+        components = URLComponents.from_string("http://g00gle-login.xyz/verify/account/secure/auth")
         result = PhishingAnalyzer.analyze(components)
         assert result.score.risk_level in (RiskLevel.HIGH, RiskLevel.CRITICAL)
 

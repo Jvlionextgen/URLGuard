@@ -40,9 +40,22 @@ repo=${CLAUDE_PROJECT_DIR:-.}
 changed=$(git -C "$repo" diff --cached --name-only -- '*.py')
 [ -z "$changed" ] && exit 0
 
+resolve_tool() {
+  local name=$1
+  for candidate in "$repo/.venv/Scripts/$name" "$repo/.venv/bin/$name" "$repo/venv/Scripts/$name" "$repo/venv/bin/$name"; do
+    [ -f "$candidate" ] && echo "$candidate" && return 0
+  done
+  command -v "$name" 2>/dev/null && return 0
+  return 1
+}
+
+ruff=$(resolve_tool ruff)
+mypy=$(resolve_tool mypy)
+pytest=$(resolve_tool pytest)
+
 # Ruff lint
-if command -v ruff &>/dev/null; then
-  output=$(ruff check "$repo/src/" "$repo/tests/" 2>&1)
+if [ -n "$ruff" ]; then
+  output=$("$ruff" check "$repo/src/" "$repo/tests/" 2>&1)
   rc=$?
   if [ "$rc" -ne 0 ]; then
     errors=$(echo "$output" | head -10)
@@ -52,9 +65,19 @@ if command -v ruff &>/dev/null; then
   fi
 fi
 
+# Ruff format
+if [ -n "$ruff" ]; then
+  output=$("$ruff" format --check "$repo/src/" "$repo/tests/" 2>&1)
+  rc=$?
+  if [ "$rc" -ne 0 ]; then
+    echo "Commit blocked: ruff format check failed. Run 'ruff format src/ tests/' first." >&2
+    exit 2
+  fi
+fi
+
 # Mypy type check
-if command -v mypy &>/dev/null; then
-  output=$(mypy "$repo/src/" 2>&1)
+if [ -n "$mypy" ]; then
+  output=$("$mypy" "$repo/src/" 2>&1)
   rc=$?
   if [ "$rc" -ne 0 ]; then
     errors=$(echo "$output" | grep "error:" | head -10)
@@ -65,8 +88,8 @@ if command -v mypy &>/dev/null; then
 fi
 
 # Pytest
-if command -v pytest &>/dev/null; then
-  output=$(pytest "$repo/tests/unit/" -x -q 2>&1)
+if [ -n "$pytest" ]; then
+  output=$("$pytest" "$repo/tests/unit/" -x -q 2>&1)
   rc=$?
   if [ "$rc" -ne 0 ]; then
     summary=$(echo "$output" | tail -3)
