@@ -7,11 +7,13 @@ from urlguard.domain.exceptions import (
     InvalidWeightError,
     URLGuardError,
 )
+from urlguard.domain.repositories import AnalysisRepository
 from urlguard.domain.services import PhishingAnalyzer
 from urlguard.domain.value_objects import RiskScore, ThreatIndicator, URLComponents
 
 __all__ = [
     "AnalysisError",
+    "AnalysisRepository",
     "AnalysisResult",
     "IndicatorType",
     "InvalidScoreError",

@@ -1,0 +1,11 @@
+from __future__ import annotations
+
+from typing import Protocol
+
+from urlguard.domain.entities import AnalysisResult
+
+
+class AnalysisRepository(Protocol):
+    def save(self, result: AnalysisResult) -> None: ...
+
+    def find_all(self) -> list[AnalysisResult]: ...
