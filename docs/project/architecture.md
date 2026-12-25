@@ -25,15 +25,14 @@ Pure business logic. Zero external dependencies — only Python stdlib.
 - **Entities**: `AnalysisResult` — the aggregate root produced by analyzing a URL
 - **Value Objects**: `URLComponents` (scheme, host, path, query, fragment), `ThreatIndicator` (type, severity, description), `RiskScore` (0-100 with risk level)
 - **Domain Services**: `PhishingAnalyzer` — orchestrates analysis techniques against parsed URL components
-- **Repository Interfaces**: abstract base classes that `infrastructure/` implements
-- **Exceptions**: domain-specific errors (`InvalidURLError`, `AnalysisError`)
+- **Repository Interfaces**: `AnalysisRepository` protocol — defines `save()` and `find_all()` for history persistence, implemented by `infrastructure/`
+- **Exceptions**: domain-specific errors (`InvalidURLError`, `InvalidScoreError`, `InvalidWeightError`, `AnalysisError`)
 
 ### Application (src/urlguard/application/)
 
 Use case orchestration. Depends on `domain/` interfaces, never on `infrastructure/` directly.
 
-- **AnalyzeURL**: single URL analysis use case
-- **BatchAnalysis**: multiple URLs in sequence
+- **AnalyzeURL**: single URL analysis use case — parses raw URL, runs `PhishingAnalyzer`, optionally saves result via `AnalysisRepository`
 
 ### Infrastructure (src/urlguard/infrastructure/)
 
@@ -66,5 +65,6 @@ Entry points that wire the layers together.
 4. Use case passes components to `PhishingAnalyzer` domain service
 5. Analyzer runs each technique, collects `ThreatIndicator` list
 6. Analyzer computes `RiskScore` from indicators
-7. Use case builds `AnalysisResult` entity
-8. CLI formats and displays result
+7. Analyzer builds `AnalysisResult` entity
+8. Use case saves result to repository (if configured)
+9. CLI formats and displays result
