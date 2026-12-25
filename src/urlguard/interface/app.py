@@ -1,0 +1,34 @@
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+from PySide6.QtCore import QStandardPaths
+from PySide6.QtWidgets import QApplication
+
+from urlguard.application import AnalyzeURL, GetAnalysisHistory
+from urlguard.infrastructure import JsonFileAnalysisRepository
+from urlguard.interface.main_window import MainWindow
+
+
+def _history_path() -> Path:
+    data_dir = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)
+    return Path(data_dir) / "history.json"
+
+
+def main() -> None:
+    app = QApplication(sys.argv)
+    app.setApplicationName("URLGuard")
+
+    repository = JsonFileAnalysisRepository(_history_path())
+    analyze = AnalyzeURL(repository=repository)
+    history = GetAnalysisHistory(repository=repository)
+
+    window = MainWindow(use_case=analyze, history_use_case=history)
+    window.show()
+
+    sys.exit(app.exec())
+
+
+if __name__ == "__main__":
+    main()

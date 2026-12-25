@@ -7,7 +7,9 @@ name = "urlguard"
 version = "0.1.0"
 description = "Cybersecurity tool that analyzes URLs and identifies phishing indicators"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "PySide6>=6.7",
+]
 
 [project.optional-dependencies]
 dev = [
@@ -17,8 +19,8 @@ dev = [
     "mypy>=1.13",
 ]
 
-[project.scripts]
-urlguard = "urlguard.interface.cli:main"
+[project.gui-scripts]
+urlguard = "urlguard.interface.app:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -36,3 +38,11 @@ python_version = "3.12"
 strict = true
 warn_return_any = true
 warn_unused_configs = true
+
+[[tool.mypy.overrides]]
+module = "PySide6.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "urlguard.interface.*"
+disallow_subclassing_any = false

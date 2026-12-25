@@ -7,13 +7,13 @@ URLGuard is a cybersecurity tool that analyzes URLs and identifies phishing indi
 ## Layer model (DDD)
 
 ```
-Interface        (CLI)
+Interface        (PySide6 GUI)
      |
-Application      (Use cases: AnalyzeURL, BatchAnalysis)
+Application      (Use cases: AnalyzeURL, GetAnalysisHistory)
      |
 Domain           (Entities, Value Objects, Domain Services, Repository Interfaces)
      |
-Infrastructure   (HTTP client, storage, external threat APIs)
+Infrastructure   (storage, external threat APIs)
 ```
 
 ## Layers
@@ -33,6 +33,7 @@ Pure business logic. Zero external dependencies — only Python stdlib.
 Use case orchestration. Depends on `domain/` interfaces, never on `infrastructure/` directly.
 
 - **AnalyzeURL**: single URL analysis use case — parses raw URL, runs `PhishingAnalyzer`, optionally saves result via `AnalysisRepository`
+- **GetAnalysisHistory**: retrieves all past analysis results from the repository
 
 ### Infrastructure (src/urlguard/infrastructure/)
 
@@ -47,7 +48,8 @@ Implements `domain/` interfaces. All I/O lives here.
 
 Entry points that wire the layers together.
 
-- **CLI**: command-line interface via argparse
+- **app.py**: application entry point — creates `QApplication`, wires use case + repository, launches main window
+- **MainWindow**: PySide6 GUI — URL input, analysis result display with risk colors, persistent history panel
 
 ## Dependency rules
 
@@ -60,12 +62,13 @@ Entry points that wire the layers together.
 
 ### Single URL analysis
 
-1. CLI receives URL string
-2. CLI calls `AnalyzeURL` use case
+1. GUI receives URL string from user input
+2. GUI calls `AnalyzeURL` use case
 3. Use case parses URL into `URLComponents` value object
 4. Use case passes components to `PhishingAnalyzer` domain service
 5. Analyzer runs each technique, collects `ThreatIndicator` list
 6. Analyzer computes `RiskScore` from indicators
 7. Analyzer builds `AnalysisResult` entity
 8. Use case saves result to repository (if configured)
-9. CLI formats and displays result
+9. GUI displays result card with score, risk level, and indicators
+10. GUI calls `GetAnalysisHistory` to refresh history panel

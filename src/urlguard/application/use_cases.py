@@ -18,3 +18,11 @@ class AnalyzeURL:
         if self._repository is not None:
             self._repository.save(result)
         return result
+
+
+class GetAnalysisHistory:
+    def __init__(self, repository: AnalysisRepository) -> None:
+        self._repository = repository
+
+    def execute(self) -> list[AnalysisResult]:
+        return self._repository.find_all()
