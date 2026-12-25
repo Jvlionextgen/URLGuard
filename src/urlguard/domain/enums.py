@@ -34,3 +34,6 @@ class IndicatorType(Enum):
     SUSPICIOUS_KEYWORD = "suspicious_keyword"
     SUSPICIOUS_TLD = "suspicious_tld"
     NO_HTTPS = "no_https"
+    REDIRECT_CHAIN = "redirect_chain"
+    SSL_INVALID = "ssl_invalid"
+    SUSPICIOUS_REDIRECT = "suspicious_redirect"

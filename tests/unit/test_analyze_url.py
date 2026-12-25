@@ -1,7 +1,16 @@
 import pytest
 
 from urlguard.application import AnalyzeURL
-from urlguard.domain import AnalysisRepository, AnalysisResult, InvalidURLError
+from urlguard.domain import (
+    AnalysisRepository,
+    AnalysisResult,
+    IndicatorType,
+    InvalidURLError,
+    NetworkChecker,
+    RiskLevel,
+    ThreatIndicator,
+    URLComponents,
+)
 
 
 class TestAnalyzeURLHappyPath:
@@ -68,3 +77,66 @@ class TestAnalyzeURLWithRepository:
 
         history = repo.find_all()
         assert len(history) == 2
+
+
+class FakeNetworkChecker:
+    def __init__(self, indicators: list[ThreatIndicator] | None = None) -> None:
+        self._indicators = indicators or []
+        self.checked_urls: list[URLComponents] = []
+
+    def check(self, url: URLComponents) -> list[ThreatIndicator]:
+        self.checked_urls.append(url)
+        return list(self._indicators)
+
+
+class TestAnalyzeURLWithNetworkChecker:
+    def test_merges_network_indicators(self) -> None:
+        network_indicator = ThreatIndicator(
+            indicator_type=IndicatorType.REDIRECT_CHAIN,
+            severity=RiskLevel.HIGH,
+            weight=25,
+            description="Too many redirects (5)",
+        )
+        checker: NetworkChecker = FakeNetworkChecker(indicators=[network_indicator])
+        use_case = AnalyzeURL(network_checker=checker)
+        result = use_case.execute("https://google.com")
+
+        types = [ind.indicator_type for ind in result.indicators]
+        assert IndicatorType.REDIRECT_CHAIN in types
+
+    def test_score_includes_network_indicators(self) -> None:
+        network_indicator = ThreatIndicator(
+            indicator_type=IndicatorType.SSL_INVALID,
+            severity=RiskLevel.CRITICAL,
+            weight=40,
+            description="SSL certificate is invalid",
+        )
+        checker: NetworkChecker = FakeNetworkChecker(indicators=[network_indicator])
+        use_case = AnalyzeURL(network_checker=checker)
+
+        with_network = use_case.execute("https://google.com")
+        without_network = AnalyzeURL().execute("https://google.com")
+
+        assert with_network.score.value > without_network.score.value
+
+    def test_works_without_network_checker(self) -> None:
+        use_case = AnalyzeURL()
+        result = use_case.execute("https://google.com")
+        assert result.url.host == "google.com"
+
+    def test_no_network_indicators_keeps_original_result(self) -> None:
+        checker: NetworkChecker = FakeNetworkChecker(indicators=[])
+        use_case = AnalyzeURL(network_checker=checker)
+
+        with_checker = use_case.execute("https://google.com")
+        without_checker = AnalyzeURL().execute("https://google.com")
+
+        assert with_checker.score.value == without_checker.score.value
+
+    def test_network_checker_receives_parsed_url(self) -> None:
+        checker = FakeNetworkChecker()
+        use_case = AnalyzeURL(network_checker=checker)
+        use_case.execute("https://google.com/path")
+
+        assert len(checker.checked_urls) == 1
+        assert checker.checked_urls[0].host == "google.com"

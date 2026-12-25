@@ -7,7 +7,7 @@ from PySide6.QtCore import QStandardPaths
 from PySide6.QtWidgets import QApplication
 
 from urlguard.application import AnalyzeURL, GetAnalysisHistory
-from urlguard.infrastructure import JsonFileAnalysisRepository
+from urlguard.infrastructure import HttpNetworkChecker, JsonFileAnalysisRepository
 from urlguard.interface.main_window import MainWindow
 
 
@@ -21,7 +21,8 @@ def main() -> None:
     app.setApplicationName("URLGuard")
 
     repository = JsonFileAnalysisRepository(_history_path())
-    analyze = AnalyzeURL(repository=repository)
+    network_checker = HttpNetworkChecker()
+    analyze = AnalyzeURL(repository=repository, network_checker=network_checker)
     history = GetAnalysisHistory(repository=repository)
 
     window = MainWindow(use_case=analyze, history_use_case=history)
