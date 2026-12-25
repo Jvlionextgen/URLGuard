@@ -10,6 +10,8 @@ from urlguard.domain import (
     NetworkChecker,
     PhishingAnalyzer,
     RiskScore,
+    ThreatIndicator,
+    ThreatIntelligenceProvider,
     URLComponents,
 )
 
@@ -19,24 +21,32 @@ class AnalyzeURL:
         self,
         repository: AnalysisRepository | None = None,
         network_checker: NetworkChecker | None = None,
+        threat_intel_providers: list[ThreatIntelligenceProvider] | None = None,
     ) -> None:
         self._repository = repository
         self._network_checker = network_checker
+        self._threat_intel_providers = threat_intel_providers or []
 
     def execute(self, raw_url: str) -> AnalysisResult:
         url = URLComponents.from_string(raw_url)
         result = PhishingAnalyzer.analyze(url)
 
+        extra: list[ThreatIndicator] = []
+
         if self._network_checker is not None:
-            network_indicators = self._network_checker.check(url)
-            if network_indicators:
-                all_indicators = list(result.indicators) + network_indicators
-                result = AnalysisResult(
-                    url=url,
-                    indicators=all_indicators,
-                    score=RiskScore.from_indicators(all_indicators),
-                    analyzed_at=result.analyzed_at,
-                )
+            extra.extend(self._network_checker.check(url))
+
+        for provider in self._threat_intel_providers:
+            extra.extend(provider.check(url))
+
+        if extra:
+            all_indicators = list(result.indicators) + extra
+            result = AnalysisResult(
+                url=url,
+                indicators=all_indicators,
+                score=RiskScore.from_indicators(all_indicators),
+                analyzed_at=result.analyzed_at,
+            )
 
         if self._repository is not None:
             self._repository.save(result)
