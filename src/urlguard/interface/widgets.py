@@ -1,17 +1,8 @@
 from __future__ import annotations
 
-from collections.abc import Callable
-
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QPainter, QPaintEvent, QPen
-from PySide6.QtWidgets import (
-    QFrame,
-    QHBoxLayout,
-    QLabel,
-    QPushButton,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from urlguard.domain import AnalysisResult, RiskLevel, ThreatIndicator
 from urlguard.interface.theme import RISK_BG, RISK_COLORS, Colors
@@ -221,68 +212,3 @@ def build_history_row(result: AnalysisResult) -> QFrame:
     layout.addWidget(badge)
 
     return row
-
-
-def build_sidebar(
-    on_navigate: Callable[[int], None],
-) -> tuple[QWidget, list[QPushButton]]:
-    nav_buttons: list[QPushButton] = []
-
-    sidebar = QWidget()
-    sidebar.setFixedWidth(220)
-    sidebar.setStyleSheet(f"background-color: {Colors.SIDEBAR};")
-
-    layout = QVBoxLayout(sidebar)
-    layout.setContentsMargins(0, 0, 0, 0)
-    layout.setSpacing(0)
-
-    brand = QWidget()
-    brand_layout = QHBoxLayout(brand)
-    brand_layout.setContentsMargins(20, 24, 20, 20)
-    brand_layout.setSpacing(12)
-
-    logo = QLabel("U")
-    logo.setFixedSize(38, 38)
-    logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    logo.setStyleSheet(
-        f"background-color: {Colors.ACCENT}; color: #000000;"
-        " border-radius: 8px; font-size: 18px; font-weight: bold;"
-    )
-    brand_layout.addWidget(logo)
-
-    text_col = QVBoxLayout()
-    text_col.setSpacing(0)
-    name = QLabel("URLGuard")
-    name.setFont(QFont("Segoe UI", 15, QFont.Weight.Bold))
-    name.setStyleSheet(f"color: {Colors.TEXT};")
-    text_col.addWidget(name)
-    tagline = QLabel("Security Analysis")
-    tagline.setStyleSheet(f"color: {Colors.TEXT_MUTED}; font-size: 10px;")
-    text_col.addWidget(tagline)
-    brand_layout.addLayout(text_col)
-    brand_layout.addStretch()
-
-    layout.addWidget(brand)
-
-    sep = QFrame()
-    sep.setFixedHeight(1)
-    sep.setStyleSheet(f"background-color: {Colors.BORDER_MUTED};")
-    layout.addWidget(sep)
-    layout.addSpacing(12)
-
-    for text, index in [("Scanner", 0), ("History", 1)]:
-        btn = QPushButton(f"    {text}")
-        btn.setObjectName("nav_btn")
-        btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn.clicked.connect(lambda checked, i=index: on_navigate(i))
-        nav_buttons.append(btn)
-        layout.addWidget(btn)
-
-    layout.addStretch()
-
-    version = QLabel("v1.0.0")
-    version.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    version.setStyleSheet(f"color: {Colors.TEXT_MUTED}; font-size: 11px; padding: 16px;")
-    layout.addWidget(version)
-
-    return sidebar, nav_buttons

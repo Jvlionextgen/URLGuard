@@ -126,4 +126,26 @@ def build_stylesheet() -> str:
         QScrollBar::sub-page:vertical {{
             background: none;
         }}
+        QPushButton#action_btn {{
+            background-color: {c.BG_TERTIARY};
+            color: {c.TEXT};
+            border: 1px solid {c.BORDER};
+            border-radius: 6px;
+            padding: 6px 16px;
+            font-size: 12px;
+        }}
+        QPushButton#action_btn:hover {{
+            background-color: {c.BORDER};
+        }}
+        QPushButton#danger_btn {{
+            background-color: transparent;
+            color: {c.DANGER};
+            border: 1px solid {c.DANGER};
+            border-radius: 6px;
+            padding: 6px 16px;
+            font-size: 12px;
+        }}
+        QPushButton#danger_btn:hover {{
+            background-color: {c.ERROR_BG};
+        }}
     """

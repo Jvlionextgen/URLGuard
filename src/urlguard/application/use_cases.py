@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import csv
+import io
+
 from urlguard.domain import (
     AnalysisRepository,
     AnalysisResult,
@@ -45,3 +48,36 @@ class GetAnalysisHistory:
 
     def execute(self) -> list[AnalysisResult]:
         return self._repository.find_all()
+
+
+class ClearHistory:
+    def __init__(self, repository: AnalysisRepository) -> None:
+        self._repository = repository
+
+    def execute(self) -> None:
+        self._repository.clear()
+
+
+_CSV_HEADER = ["URL", "Score", "Risk Level", "Indicators", "Analyzed At"]
+
+
+class ExportHistoryCSV:
+    def __init__(self, repository: AnalysisRepository) -> None:
+        self._repository = repository
+
+    def execute(self) -> str:
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow(_CSV_HEADER)
+        for result in self._repository.find_all():
+            indicators = "; ".join(ind.description for ind in result.indicators)
+            writer.writerow(
+                [
+                    result.url.raw_url,
+                    result.score.value,
+                    result.score.risk_level.label_en,
+                    indicators,
+                    result.analyzed_at.strftime("%Y-%m-%d %H:%M:%S"),
+                ]
+            )
+        return buf.getvalue()

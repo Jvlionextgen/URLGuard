@@ -6,7 +6,7 @@ from pathlib import Path
 from PySide6.QtCore import QStandardPaths
 from PySide6.QtWidgets import QApplication
 
-from urlguard.application import AnalyzeURL, GetAnalysisHistory
+from urlguard.application import AnalyzeURL, ClearHistory, ExportHistoryCSV, GetAnalysisHistory
 from urlguard.infrastructure import HttpNetworkChecker, JsonFileAnalysisRepository
 from urlguard.interface.main_window import MainWindow
 from urlguard.interface.theme import build_stylesheet
@@ -28,8 +28,15 @@ def main() -> None:
     network_checker = HttpNetworkChecker()
     analyze = AnalyzeURL(repository=repository, network_checker=network_checker)
     history = GetAnalysisHistory(repository=repository)
+    clear_history = ClearHistory(repository=repository)
+    export_csv = ExportHistoryCSV(repository=repository)
 
-    window = MainWindow(use_case=analyze, history_use_case=history)
+    window = MainWindow(
+        use_case=analyze,
+        history_use_case=history,
+        clear_history_use_case=clear_history,
+        export_csv_use_case=export_csv,
+    )
     window.show()
 
     sys.exit(app.exec())

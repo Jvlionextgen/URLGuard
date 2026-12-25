@@ -26,6 +26,9 @@ class InMemoryAnalysisRepository:
     def find_all(self) -> list[AnalysisResult]:
         return copy.deepcopy(self._results)
 
+    def clear(self) -> None:
+        self._results.clear()
+
 
 class JsonFileAnalysisRepository:
     def __init__(self, path: Path) -> None:
@@ -42,6 +45,10 @@ class JsonFileAnalysisRepository:
 
     def find_all(self) -> list[AnalysisResult]:
         return self._load_existing()
+
+    def clear(self) -> None:
+        if self._path.exists():
+            self._path.unlink()
 
     def _load_existing(self) -> list[AnalysisResult]:
         if not self._path.exists():
