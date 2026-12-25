@@ -4,28 +4,35 @@ from urlguard.domain import RiskLevel
 
 
 class Colors:
-    BG_PRIMARY = "#0d1117"
-    BG_SECONDARY = "#161b22"
-    BG_TERTIARY = "#21262d"
-    SIDEBAR = "#010409"
-    SIDEBAR_HOVER = "#161b22"
-    SIDEBAR_ACTIVE = "#1c2128"
-    BORDER = "#30363d"
-    BORDER_MUTED = "#21262d"
-    TEXT = "#e6edf3"
-    TEXT_SECONDARY = "#8b949e"
-    TEXT_MUTED = "#6e7681"
+    BG_DARKEST = "#060a13"
+    BG_PRIMARY = "#0b1120"
+    BG_SECONDARY = "#111a2e"
+    BG_TERTIARY = "#182238"
+    BG_ELEVATED = "#1e2a42"
+    SIDEBAR = "#070c18"
+    SIDEBAR_HOVER = "#0e1626"
+    SIDEBAR_ACTIVE = "#111e34"
+    BORDER = "#1a2a42"
+    BORDER_MUTED = "#12203a"
+    BORDER_BRIGHT = "#243752"
+    TEXT = "#e2e8f0"
+    TEXT_SECONDARY = "#8896a8"
+    TEXT_MUTED = "#576778"
     ACCENT = "#00d4ff"
     ACCENT_HOVER = "#33ddff"
-    ACCENT_SUBTLE = "#0d3040"
-    SAFE = "#3fb950"
-    WARNING = "#d29922"
-    DANGER = "#f85149"
-    CRITICAL = "#da3633"
-    ERROR_BG = "#2d1215"
-    ERROR_BORDER = "#5c2126"
-    LOADING_BG = "#0d2535"
-    LOADING_BORDER = "#0a4a6b"
+    ACCENT_DIM = "#0099bb"
+    ACCENT_SUBTLE = "#0a2535"
+    ACCENT_GLOW = "#062233"
+    SAFE = "#22c55e"
+    WARNING = "#f59e0b"
+    DANGER = "#ef4444"
+    CRITICAL = "#dc2626"
+    ERROR_BG = "#190808"
+    ERROR_BORDER = "#3b1515"
+    LOADING_BG = "#081828"
+    LOADING_BORDER = "#0a3050"
+    CARD_BG = "#0d1525"
+    CARD_BORDER = "#162035"
 
 
 RISK_COLORS: dict[RiskLevel, str] = {
@@ -36,10 +43,17 @@ RISK_COLORS: dict[RiskLevel, str] = {
 }
 
 RISK_BG: dict[RiskLevel, str] = {
-    RiskLevel.LOW: "#0d2818",
-    RiskLevel.MEDIUM: "#2a1f06",
-    RiskLevel.HIGH: "#2d1215",
-    RiskLevel.CRITICAL: "#2d0f0f",
+    RiskLevel.LOW: "#081a0d",
+    RiskLevel.MEDIUM: "#1a1200",
+    RiskLevel.HIGH: "#1a0808",
+    RiskLevel.CRITICAL: "#1a0505",
+}
+
+RISK_GLOW: dict[RiskLevel, str] = {
+    RiskLevel.LOW: "#0f2a15",
+    RiskLevel.MEDIUM: "#2a1e05",
+    RiskLevel.HIGH: "#2a0f0f",
+    RiskLevel.CRITICAL: "#2a0a0a",
 }
 
 
@@ -56,9 +70,9 @@ def build_stylesheet() -> str:
         }}
         QLineEdit {{
             background-color: {c.BG_TERTIARY};
-            border: 1px solid {c.BORDER};
-            border-radius: 8px;
-            padding: 10px 14px;
+            border: 2px solid {c.BORDER};
+            border-radius: 10px;
+            padding: 12px 16px;
             color: {c.TEXT};
             font-family: "Cascadia Code", "Consolas", monospace;
             font-size: 13px;
@@ -66,6 +80,7 @@ def build_stylesheet() -> str:
         }}
         QLineEdit:focus {{
             border-color: {c.ACCENT};
+            background-color: {c.BG_ELEVATED};
         }}
         QLineEdit:disabled {{
             background-color: {c.BG_SECONDARY};
@@ -74,11 +89,11 @@ def build_stylesheet() -> str:
         QPushButton#analyze_btn {{
             background-color: {c.ACCENT};
             color: #000000;
-            border: none;
-            border-radius: 8px;
-            padding: 10px 24px;
+            border: 2px solid transparent;
+            border-radius: 10px;
+            padding: 12px 32px;
             font-weight: bold;
-            font-size: 13px;
+            font-size: 14px;
         }}
         QPushButton#analyze_btn:hover {{
             background-color: {c.ACCENT_HOVER};
@@ -86,15 +101,16 @@ def build_stylesheet() -> str:
         QPushButton#analyze_btn:disabled {{
             background-color: {c.BG_TERTIARY};
             color: {c.TEXT_MUTED};
+            border-color: transparent;
         }}
         QPushButton#nav_btn {{
             background-color: transparent;
             border: none;
             border-left: 3px solid transparent;
             border-radius: 0px;
-            padding: 12px 20px;
+            padding: 14px 24px;
             text-align: left;
-            color: {c.TEXT_SECONDARY};
+            color: {c.TEXT_MUTED};
             font-size: 13px;
         }}
         QPushButton#nav_btn:hover {{
@@ -130,22 +146,30 @@ def build_stylesheet() -> str:
             background-color: {c.BG_TERTIARY};
             color: {c.TEXT};
             border: 1px solid {c.BORDER};
-            border-radius: 6px;
-            padding: 6px 16px;
+            border-radius: 8px;
+            padding: 8px 20px;
             font-size: 12px;
         }}
         QPushButton#action_btn:hover {{
-            background-color: {c.BORDER};
+            background-color: {c.BG_ELEVATED};
+            border-color: {c.BORDER_BRIGHT};
         }}
         QPushButton#danger_btn {{
             background-color: transparent;
             color: {c.DANGER};
             border: 1px solid {c.DANGER};
-            border-radius: 6px;
-            padding: 6px 16px;
+            border-radius: 8px;
+            padding: 8px 20px;
             font-size: 12px;
         }}
         QPushButton#danger_btn:hover {{
             background-color: {c.ERROR_BG};
+        }}
+        QToolTip {{
+            background-color: {c.BG_ELEVATED};
+            color: {c.TEXT};
+            border: 1px solid {c.BORDER};
+            border-radius: 4px;
+            padding: 6px 10px;
         }}
     """

@@ -22,7 +22,7 @@ from urlguard.application import (
     ExportHistoryCSV,
     GetAnalysisHistory,
 )
-from urlguard.domain import AnalysisResult, SettingsRepository, URLGuardError
+from urlguard.domain import AnalysisResult, RiskLevel, SettingsRepository, URLGuardError
 from urlguard.interface.page_builders import (
     build_history_page,
     build_scan_page,
@@ -40,8 +40,7 @@ from urlguard.interface.widgets import (
 _MAX_RECENT = 5
 _NAV_ACTIVE = (
     f"background-color: {Colors.SIDEBAR_ACTIVE}; color: {Colors.TEXT};"
-    f" border-left: 3px solid {Colors.ACCENT};"
-    " text-align: left; padding: 12px 20px; font-weight: bold;"
+    f" border-left: 3px solid {Colors.ACCENT}; padding: 14px 24px; font-weight: bold;"
 )
 
 
@@ -88,7 +87,7 @@ class MainWindow(QMainWindow):
         self._detailed_mode = False
 
         self.setWindowTitle("URLGuard")
-        self.setMinimumSize(900, 600)
+        self.setMinimumSize(960, 640)
 
         central = QWidget()
         central.setObjectName("central")
@@ -101,14 +100,10 @@ class MainWindow(QMainWindow):
         sidebar, self._nav_buttons = build_sidebar(self._navigate)
         root.addWidget(sidebar)
 
-        scan_page, scan_refs = build_scan_page(self._on_analyze)
-        self._url_input = scan_refs.url_input
-        self._analyze_btn = scan_refs.analyze_btn
-        self._result_area = scan_refs.result_area
-        self._recent_layout = scan_refs.recent_layout
-
+        scan_page, self._scan = build_scan_page(self._on_analyze)
         self._stack = QStackedWidget()
         self._stack.addWidget(scan_page)
+
         history_page, history_refs = build_history_page(
             on_export=self._on_export_csv,
             on_clear=self._on_clear_history,
@@ -137,14 +132,13 @@ class MainWindow(QMainWindow):
     def _navigate(self, index: int) -> None:
         self._stack.setCurrentIndex(index)
         for i, btn in enumerate(self._nav_buttons):
-            is_active = i == index
-            btn.setProperty("active", is_active)
-            btn.setStyleSheet(_NAV_ACTIVE if is_active else "")
+            btn.setProperty("active", i == index)
+            btn.setStyleSheet(_NAV_ACTIVE if i == index else "")
         if index == 1:
             self._refresh_history()
 
     def _on_analyze(self) -> None:
-        raw_url = self._url_input.text().strip()
+        raw_url = self._scan.url_input.text().strip()
         if not raw_url:
             return
         self._clear_result()
@@ -162,7 +156,7 @@ class MainWindow(QMainWindow):
         self._detailed_mode = False
         self._show_result_card()
         self._refresh_recent()
-        self._url_input.clear()
+        self._scan.url_input.clear()
 
     def _show_result_card(self) -> None:
         self._clear_result()
@@ -173,7 +167,7 @@ class MainWindow(QMainWindow):
             detailed=self._detailed_mode,
             on_toggle=self._toggle_detail_mode,
         )
-        self._result_area.addWidget(card)
+        self._scan.result_area.addWidget(card)
 
     def _toggle_detail_mode(self) -> None:
         self._detailed_mode = not self._detailed_mode
@@ -181,23 +175,20 @@ class MainWindow(QMainWindow):
 
     def _on_analysis_failed(self, message: str) -> None:
         self._set_loading(False)
-        self._result_area.addWidget(build_error_label(message))
+        self._scan.result_area.addWidget(build_error_label(message))
 
     def _set_loading(self, loading: bool) -> None:
-        self._analyze_btn.setEnabled(not loading)
-        self._url_input.setEnabled(not loading)
+        self._scan.analyze_btn.setEnabled(not loading)
+        self._scan.url_input.setEnabled(not loading)
         if loading:
-            self._analyze_btn.setText("Scanning...")
-            self._result_area.addWidget(build_loading_label())
+            self._scan.analyze_btn.setText("Scanning...")
+            self._scan.result_area.addWidget(build_loading_label())
         else:
-            self._analyze_btn.setText("Scan")
+            self._scan.analyze_btn.setText("Scan")
             self._clear_result()
 
     def _clear_result(self) -> None:
-        while (item := self._result_area.takeAt(0)) is not None:
-            widget = item.widget()
-            if widget is not None:
-                widget.deleteLater()
+        self._clear_layout(self._scan.result_area)
 
     def _load_settings(self) -> None:
         if self._settings_repo is None:
@@ -249,18 +240,22 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Export Failed", "Could not write file.")
 
     def _refresh_recent(self) -> None:
-        self._clear_layout(self._recent_layout)
+        self._clear_layout(self._scan.recent_layout)
         try:
             history = self._history_use_case.execute()
         except OSError:
             history = []
+        n, t = len(history), sum(r.score.risk_level != RiskLevel.LOW for r in history)
+        self._scan.stat_total.setText(str(n))
+        self._scan.stat_threats.setText(str(t))
+        self._scan.stat_safe.setText(f"{int((n - t) / n * 100)}%" if n else "0%")
         if not history:
             empty = QLabel("No analyses yet. Enter a URL above to get started.")
             empty.setStyleSheet(f"color: {Colors.TEXT_MUTED}; padding: 12px;")
-            self._recent_layout.addWidget(empty)
+            self._scan.recent_layout.addWidget(empty)
             return
         for result in reversed(history[-_MAX_RECENT:]):
-            self._recent_layout.addWidget(build_history_row(result))
+            self._scan.recent_layout.addWidget(build_history_row(result))
 
     def _refresh_history(self) -> None:
         self._clear_layout(self._history_layout)
