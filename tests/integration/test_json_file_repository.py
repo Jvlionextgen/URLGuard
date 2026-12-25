@@ -96,7 +96,24 @@ class TestJsonFileAnalysisRepository:
         assert deep_path.exists()
         assert len(repo.find_all()) == 1
 
-    def test_handles_corrupted_file(self, storage_path: Path) -> None:
+    def test_handles_corrupted_json(self, storage_path: Path) -> None:
         storage_path.write_text("not valid json")
         repo = JsonFileAnalysisRepository(storage_path)
         assert repo.find_all() == []
+
+    def test_handles_valid_json_wrong_schema(self, storage_path: Path) -> None:
+        storage_path.write_text('[{"url": "https://x.com"}]')
+        repo = JsonFileAnalysisRepository(storage_path)
+        assert repo.find_all() == []
+
+    def test_handles_json_object_instead_of_array(self, storage_path: Path) -> None:
+        storage_path.write_text('{"key": "value"}')
+        repo = JsonFileAnalysisRepository(storage_path)
+        assert repo.find_all() == []
+
+    def test_save_overwrites_corrupted_file(self, storage_path: Path) -> None:
+        storage_path.write_text("not valid json")
+        repo = JsonFileAnalysisRepository(storage_path)
+        repo.save(_make_result())
+
+        assert len(repo.find_all()) == 1

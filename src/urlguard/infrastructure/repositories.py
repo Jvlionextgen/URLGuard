@@ -1,13 +1,19 @@
 from __future__ import annotations
 
+import copy
 import json
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from urlguard.domain.entities import AnalysisResult
-from urlguard.domain.enums import IndicatorType, RiskLevel
-from urlguard.domain.value_objects import RiskScore, ThreatIndicator, URLComponents
+from urlguard.domain import (
+    AnalysisResult,
+    IndicatorType,
+    RiskLevel,
+    RiskScore,
+    ThreatIndicator,
+    URLComponents,
+)
 
 
 class InMemoryAnalysisRepository:
@@ -15,10 +21,10 @@ class InMemoryAnalysisRepository:
         self._results: list[AnalysisResult] = []
 
     def save(self, result: AnalysisResult) -> None:
-        self._results.append(result)
+        self._results.append(copy.deepcopy(result))
 
     def find_all(self) -> list[AnalysisResult]:
-        return list(self._results)
+        return copy.deepcopy(self._results)
 
 
 class JsonFileAnalysisRepository:
@@ -26,7 +32,7 @@ class JsonFileAnalysisRepository:
         self._path = path
 
     def save(self, result: AnalysisResult) -> None:
-        results = self.find_all()
+        results = self._load_existing()
         results.append(result)
         self._path.parent.mkdir(parents=True, exist_ok=True)
         self._path.write_text(
@@ -35,13 +41,17 @@ class JsonFileAnalysisRepository:
         )
 
     def find_all(self) -> list[AnalysisResult]:
+        return self._load_existing()
+
+    def _load_existing(self) -> list[AnalysisResult]:
         if not self._path.exists():
             return []
+        raw = self._path.read_text(encoding="utf-8")
         try:
-            data = json.loads(self._path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, ValueError):
+            data = json.loads(raw)
+            return [_deserialize(entry) for entry in data]
+        except Exception:
             return []
-        return [_deserialize(entry) for entry in data]
 
 
 def _serialize(result: AnalysisResult) -> dict[str, Any]:
