@@ -38,8 +38,9 @@ Use case orchestration. Depends on `domain/` interfaces, never on `infrastructur
 
 Implements `domain/` interfaces. All I/O lives here.
 
-- **URL resolver**: HTTP client for following redirects and checking liveness
-- **Storage**: persistence for analysis results
+- **InMemoryAnalysisRepository**: in-memory implementation of `AnalysisRepository` — useful for tests and sessions without persistence
+- **JsonFileAnalysisRepository**: JSON file implementation of `AnalysisRepository` — persists analysis history to disk with serialization/deserialization
+- **URL resolver**: HTTP client for following redirects and checking liveness (future)
 - **External APIs**: threat intelligence integrations (future)
 
 ### Interface (src/urlguard/interface/)
