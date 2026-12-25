@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QApplication
 from urlguard.application import AnalyzeURL, GetAnalysisHistory
 from urlguard.infrastructure import HttpNetworkChecker, JsonFileAnalysisRepository
 from urlguard.interface.main_window import MainWindow
+from urlguard.interface.theme import build_stylesheet
 
 
 def _history_path() -> Path:
@@ -19,6 +20,7 @@ def _history_path() -> Path:
 def main() -> None:
     app = QApplication(sys.argv)
     app.setApplicationName("URLGuard")
+    app.setStyleSheet(build_stylesheet())
 
     repository = JsonFileAnalysisRepository(_history_path())
     network_checker = HttpNetworkChecker()
