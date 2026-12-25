@@ -10,3 +10,15 @@ class InvalidURLError(URLGuardError):
 
 class AnalysisError(URLGuardError):
     pass
+
+
+class InvalidWeightError(URLGuardError):
+    def __init__(self, weight: int) -> None:
+        super().__init__(f"Weight must be 0-100, got {weight}")
+        self.weight = weight
+
+
+class InvalidScoreError(URLGuardError):
+    def __init__(self, score: int) -> None:
+        super().__init__(f"Score must be 0-100, got {score}")
+        self.score = score

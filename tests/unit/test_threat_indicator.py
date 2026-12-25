@@ -1,7 +1,11 @@
 import pytest
 
-from urlguard.domain.enums import IndicatorType, RiskLevel
-from urlguard.domain.value_objects import ThreatIndicator
+from urlguard.domain import (
+    IndicatorType,
+    InvalidWeightError,
+    RiskLevel,
+    ThreatIndicator,
+)
 
 
 class TestThreatIndicator:
@@ -18,7 +22,7 @@ class TestThreatIndicator:
         assert indicator.description == "g00gle imitates google"
 
     def test_rejects_negative_weight(self) -> None:
-        with pytest.raises(ValueError):
+        with pytest.raises(InvalidWeightError):
             ThreatIndicator(
                 indicator_type=IndicatorType.ENTROPY,
                 severity=RiskLevel.LOW,
@@ -27,7 +31,7 @@ class TestThreatIndicator:
             )
 
     def test_rejects_weight_over_100(self) -> None:
-        with pytest.raises(ValueError):
+        with pytest.raises(InvalidWeightError):
             ThreatIndicator(
                 indicator_type=IndicatorType.ENTROPY,
                 severity=RiskLevel.LOW,

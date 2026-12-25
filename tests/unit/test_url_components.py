@@ -1,7 +1,6 @@
 import pytest
 
-from urlguard.domain.exceptions import InvalidURLError
-from urlguard.domain.value_objects import URLComponents
+from urlguard.domain import InvalidURLError, URLComponents
 
 
 class TestURLComponentsParsing:
