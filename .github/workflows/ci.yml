@@ -27,6 +27,33 @@ jobs:
             exit 1
           fi
 
+      - name: Internal module import check
+        run: |
+          violation=0
+          for layer in domain application infrastructure interface; do
+            for other in domain application infrastructure interface; do
+              [ "$layer" = "$other" ] && continue
+              if grep -rnE "(from|import) urlguard\.$other\.[a-z0-9_]+" "src/urlguard/$layer/" 2>/dev/null; then
+                echo "Import violation: $layer imports from $other's internal modules"
+                violation=1
+              fi
+            done
+          done
+          for other in domain application infrastructure interface; do
+            if grep -rnE "(from|import) urlguard\.$other\.[a-z0-9_]+" tests/ 2>/dev/null; then
+              echo "Import violation: tests import from $other's internal modules"
+              violation=1
+            fi
+          done
+          [ "$violation" = 0 ] || exit 1
+
+      - name: Test placement check
+        run: |
+          if grep -rlE "(from|import) urlguard\.infrastructure" tests/unit/ 2>/dev/null; then
+            echo "Test violation: tests/unit/ must only contain domain tests"
+            exit 1
+          fi
+
       - name: Ruff lint
         run: ruff check src/ tests/
 
