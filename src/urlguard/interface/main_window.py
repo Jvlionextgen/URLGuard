@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QPushButton,
     QScrollArea,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -17,9 +18,13 @@ from PySide6.QtWidgets import (
 from urlguard.application import AnalyzeURL, GetAnalysisHistory
 from urlguard.domain import (
     AnalysisResult,
-    RiskLevel,
+    ThreatIndicator,
     URLGuardError,
 )
+from urlguard.interface.theme import RISK_BG, RISK_COLORS, Colors
+from urlguard.interface.widgets import ScoreGauge
+
+_MAX_RECENT = 5
 
 
 class _AnalysisWorker(QThread):
@@ -41,14 +46,6 @@ class _AnalysisWorker(QThread):
             self.failed.emit(f"Storage error: {e}")
 
 
-_RISK_COLORS = {
-    RiskLevel.LOW: "#22c55e",
-    RiskLevel.MEDIUM: "#f59e0b",
-    RiskLevel.HIGH: "#ef4444",
-    RiskLevel.CRITICAL: "#dc2626",
-}
-
-
 class MainWindow(QMainWindow):
     def __init__(
         self,
@@ -58,94 +55,183 @@ class MainWindow(QMainWindow):
         super().__init__()
         self._use_case = use_case
         self._history_use_case = history_use_case
+        self._worker: _AnalysisWorker | None = None
+        self._nav_buttons: list[QPushButton] = []
 
         self.setWindowTitle("URLGuard")
-        self.setMinimumSize(700, 500)
+        self.setMinimumSize(900, 600)
 
         central = QWidget()
+        central.setObjectName("central")
         self.setCentralWidget(central)
-        layout = QVBoxLayout(central)
-        layout.setContentsMargins(24, 24, 24, 24)
-        layout.setSpacing(16)
 
-        layout.addLayout(self._build_header())
-        layout.addLayout(self._build_input_row())
+        root = QHBoxLayout(central)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
 
-        self._result_area = QVBoxLayout()
-        layout.addLayout(self._result_area)
+        root.addWidget(self._build_sidebar())
 
-        layout.addWidget(self._build_separator())
-        layout.addWidget(self._build_history_label())
+        self._stack = QStackedWidget()
+        self._stack.addWidget(self._build_scan_page())
+        self._stack.addWidget(self._build_history_page())
+        root.addWidget(self._stack, 1)
 
-        self._history_scroll = self._build_history_scroll()
-        layout.addWidget(self._history_scroll)
+        self._navigate(0)
+        self._refresh_recent()
 
-        self._refresh_history()
+    # ── Sidebar ──────────────────────────────────────────
 
-    def _build_header(self) -> QVBoxLayout:
-        layout = QVBoxLayout()
-        title = QLabel("URLGuard")
-        title.setFont(QFont("Segoe UI", 20, QFont.Weight.Bold))
-        layout.addWidget(title)
+    def _build_sidebar(self) -> QWidget:
+        sidebar = QWidget()
+        sidebar.setFixedWidth(220)
+        sidebar.setStyleSheet(f"background-color: {Colors.SIDEBAR};")
 
-        subtitle = QLabel("Analyze URLs for phishing indicators")
-        subtitle.setStyleSheet("color: #6b7280;")
-        layout.addWidget(subtitle)
-        return layout
+        layout = QVBoxLayout(sidebar)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
 
-    def _build_input_row(self) -> QHBoxLayout:
-        layout = QHBoxLayout()
+        brand = self._build_brand()
+        layout.addWidget(brand)
 
-        self._url_input = QLineEdit()
-        self._url_input.setPlaceholderText("https://example.com")
-        self._url_input.setMinimumHeight(40)
-        self._url_input.setFont(QFont("Consolas", 11))
-        self._url_input.returnPressed.connect(self._on_analyze)
-        layout.addWidget(self._url_input)
+        sep = QFrame()
+        sep.setFixedHeight(1)
+        sep.setStyleSheet(f"background-color: {Colors.BORDER_MUTED};")
+        layout.addWidget(sep)
+        layout.addSpacing(12)
 
-        self._analyze_btn = QPushButton("Analyze")
-        self._analyze_btn.setMinimumHeight(40)
-        self._analyze_btn.setMinimumWidth(100)
-        self._analyze_btn.setStyleSheet(
-            "QPushButton { background-color: #3b82f6; color: white; border: none;"
-            " border-radius: 6px; font-weight: bold; font-size: 13px; }"
-            "QPushButton:hover { background-color: #2563eb; }"
+        for text, index in [("Scanner", 0), ("History", 1)]:
+            btn = QPushButton(f"    {text}")
+            btn.setObjectName("nav_btn")
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            btn.clicked.connect(lambda checked, i=index: self._navigate(i))
+            self._nav_buttons.append(btn)
+            layout.addWidget(btn)
+
+        layout.addStretch()
+
+        version = QLabel("v1.0.0")
+        version.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        version.setStyleSheet(f"color: {Colors.TEXT_MUTED}; font-size: 11px; padding: 16px;")
+        layout.addWidget(version)
+
+        return sidebar
+
+    def _build_brand(self) -> QWidget:
+        container = QWidget()
+        layout = QHBoxLayout(container)
+        layout.setContentsMargins(20, 24, 20, 20)
+        layout.setSpacing(12)
+
+        logo = QLabel("U")
+        logo.setFixedSize(38, 38)
+        logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        logo.setStyleSheet(
+            f"background-color: {Colors.ACCENT}; color: #000000;"
+            " border-radius: 8px; font-size: 18px; font-weight: bold;"
         )
-        self._analyze_btn.clicked.connect(self._on_analyze)
-        layout.addWidget(self._analyze_btn)
+        layout.addWidget(logo)
 
-        return layout
+        text_col = QVBoxLayout()
+        text_col.setSpacing(0)
+        name = QLabel("URLGuard")
+        name.setFont(QFont("Segoe UI", 15, QFont.Weight.Bold))
+        name.setStyleSheet(f"color: {Colors.TEXT};")
+        text_col.addWidget(name)
 
-    def _build_separator(self) -> QFrame:
-        line = QFrame()
-        line.setFrameShape(QFrame.Shape.HLine)
-        line.setStyleSheet("color: #e5e7eb;")
-        return line
+        tagline = QLabel("Security Analysis")
+        tagline.setStyleSheet(f"color: {Colors.TEXT_MUTED}; font-size: 10px;")
+        text_col.addWidget(tagline)
+        layout.addLayout(text_col)
+        layout.addStretch()
 
-    def _build_history_label(self) -> QLabel:
-        label = QLabel("History")
-        label.setFont(QFont("Segoe UI", 14, QFont.Weight.Bold))
-        return label
+        return container
 
-    def _build_history_scroll(self) -> QScrollArea:
+    def _navigate(self, index: int) -> None:
+        self._stack.setCurrentIndex(index)
+        for i, btn in enumerate(self._nav_buttons):
+            is_active = i == index
+            btn.setProperty("active", is_active)
+            if is_active:
+                btn.setStyleSheet(
+                    f"background-color: {Colors.SIDEBAR_ACTIVE};"
+                    f" color: {Colors.TEXT};"
+                    f" border-left: 3px solid {Colors.ACCENT};"
+                    " text-align: left; padding: 12px 20px;"
+                    " font-weight: bold;"
+                )
+            else:
+                btn.setStyleSheet("")
+        if index == 1:
+            self._refresh_history()
+
+    # ── Scan Page ────────────────────────────────────────
+
+    def _build_scan_page(self) -> QWidget:
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
 
-        container = QWidget()
-        self._history_layout = QVBoxLayout(container)
-        self._history_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
-        scroll.setWidget(container)
+        content = QWidget()
+        content.setStyleSheet("background: transparent;")
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(32, 28, 32, 28)
+        layout.setSpacing(20)
+
+        title = QLabel("URL Scanner")
+        title.setFont(QFont("Segoe UI", 22, QFont.Weight.Bold))
+        layout.addWidget(title)
+
+        subtitle = QLabel("Analyze URLs for phishing indicators and security threats")
+        subtitle.setStyleSheet(f"color: {Colors.TEXT_SECONDARY};")
+        layout.addWidget(subtitle)
+        layout.addSpacing(4)
+
+        input_row = QHBoxLayout()
+        input_row.setSpacing(10)
+        self._url_input = QLineEdit()
+        self._url_input.setPlaceholderText("Enter URL to analyze...")
+        self._url_input.setMinimumHeight(44)
+        self._url_input.returnPressed.connect(self._on_analyze)
+        input_row.addWidget(self._url_input)
+
+        self._analyze_btn = QPushButton("Scan")
+        self._analyze_btn.setObjectName("analyze_btn")
+        self._analyze_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._analyze_btn.setMinimumHeight(44)
+        self._analyze_btn.setMinimumWidth(100)
+        self._analyze_btn.clicked.connect(self._on_analyze)
+        input_row.addWidget(self._analyze_btn)
+        layout.addLayout(input_row)
+
+        self._result_area = QVBoxLayout()
+        self._result_area.setSpacing(10)
+        layout.addLayout(self._result_area)
+
+        self._recent_section = QWidget()
+        recent_layout = QVBoxLayout(self._recent_section)
+        recent_layout.setContentsMargins(0, 0, 0, 0)
+        recent_layout.setSpacing(8)
+        recent_header = QLabel("Recent Analyses")
+        recent_header.setFont(QFont("Segoe UI", 14, QFont.Weight.Bold))
+        recent_header.setStyleSheet(f"color: {Colors.TEXT_SECONDARY};")
+        recent_layout.addWidget(recent_header)
+        self._recent_layout = QVBoxLayout()
+        self._recent_layout.setSpacing(6)
+        recent_layout.addLayout(self._recent_layout)
+        layout.addWidget(self._recent_section)
+
+        layout.addStretch()
+        scroll.setWidget(content)
         return scroll
+
+    # ── Analysis Flow ────────────────────────────────────
 
     def _on_analyze(self) -> None:
         raw_url = self._url_input.text().strip()
         if not raw_url:
             return
-
         self._clear_result()
         self._set_loading(True)
-
         self._worker = _AnalysisWorker(self._use_case, raw_url)
         self._worker.finished.connect(self._on_analysis_done)
         self._worker.failed.connect(self._on_analysis_failed)
@@ -155,7 +241,7 @@ class MainWindow(QMainWindow):
         self._set_loading(False)
         assert isinstance(result, AnalysisResult)
         self._show_result(result)
-        self._refresh_history()
+        self._refresh_recent()
         self._url_input.clear()
 
     def _on_analysis_failed(self, message: str) -> None:
@@ -166,74 +252,130 @@ class MainWindow(QMainWindow):
         self._analyze_btn.setEnabled(not loading)
         self._url_input.setEnabled(not loading)
         if loading:
-            self._analyze_btn.setText("Analyzing...")
-            loading_label = QLabel("Analyzing URL... (checking network)")
-            loading_label.setObjectName("loading_indicator")
-            loading_label.setStyleSheet(
-                "color: #3b82f6; background-color: #eff6ff; border: 1px solid #bfdbfe;"
-                " border-radius: 6px; padding: 12px;"
+            self._analyze_btn.setText("Scanning...")
+            indicator = QLabel("Analyzing URL — checking network indicators...")
+            indicator.setObjectName("loading_indicator")
+            indicator.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            indicator.setStyleSheet(
+                f"color: {Colors.ACCENT};"
+                f" background-color: {Colors.LOADING_BG};"
+                f" border: 1px solid {Colors.LOADING_BORDER};"
+                " border-radius: 8px; padding: 16px;"
             )
-            loading_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            self._result_area.addWidget(loading_label)
+            self._result_area.addWidget(indicator)
         else:
-            self._analyze_btn.setText("Analyze")
+            self._analyze_btn.setText("Scan")
             self._clear_result()
 
     def _show_result(self, result: AnalysisResult) -> None:
+        level = result.score.risk_level
+        color = RISK_COLORS[level]
+
         card = QFrame()
+        card.setObjectName("result_card")
         card.setStyleSheet(
-            "QFrame { background-color: #f9fafb; border: 1px solid #e5e7eb;"
-            " border-radius: 8px; padding: 16px; }"
+            f"#result_card {{ background-color: {Colors.BG_SECONDARY};"
+            f" border: 1px solid {Colors.BORDER};"
+            " border-radius: 12px; }}"
         )
         card_layout = QVBoxLayout(card)
+        card_layout.setContentsMargins(24, 20, 24, 20)
+        card_layout.setSpacing(16)
 
-        level = result.score.risk_level
-        color = _RISK_COLORS[level]
+        top = QHBoxLayout()
+        top.setSpacing(24)
 
-        header = QHBoxLayout()
-        score_label = QLabel(f"Score: {result.score.value}/100")
-        score_label.setFont(QFont("Segoe UI", 16, QFont.Weight.Bold))
-        score_label.setStyleSheet(f"color: {color};")
-        header.addWidget(score_label)
+        gauge = ScoreGauge(result.score.value, level)
+        top.addWidget(gauge)
 
-        risk_badge = QLabel(f"  {level.label_en}  ")
-        risk_badge.setStyleSheet(
-            f"background-color: {color}; color: white; border-radius: 4px;"
-            " padding: 4px 12px; font-weight: bold;"
-        )
-        risk_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        header.addWidget(risk_badge)
-        header.addStretch()
+        details = QVBoxLayout()
+        details.setSpacing(6)
 
-        card_layout.addLayout(header)
+        host = QLabel(result.url.host)
+        host.setFont(QFont("Segoe UI", 16, QFont.Weight.Bold))
+        host.setStyleSheet(f"color: {Colors.TEXT};")
+        details.addWidget(host)
 
         url_label = QLabel(result.url.raw_url)
-        url_label.setFont(QFont("Consolas", 10))
-        url_label.setStyleSheet("color: #374151;")
+        url_label.setFont(QFont("Cascadia Code", 11))
+        url_label.setStyleSheet(f"color: {Colors.TEXT_SECONDARY};")
         url_label.setWordWrap(True)
-        card_layout.addWidget(url_label)
+        details.addWidget(url_label)
+
+        time_str = result.analyzed_at.strftime("%b %d, %Y at %H:%M")
+        time_label = QLabel(time_str)
+        time_label.setStyleSheet(f"color: {Colors.TEXT_MUTED}; font-size: 11px;")
+        details.addWidget(time_label)
+
+        details.addSpacing(4)
 
         if result.indicators:
-            indicators_title = QLabel(f"Indicators ({result.indicator_count}):")
-            indicators_title.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
-            indicators_title.setStyleSheet("color: #374151; margin-top: 8px;")
-            card_layout.addWidget(indicators_title)
+            n = result.indicator_count
+            count_text = f"{n} threat{'s' if n != 1 else ''} detected"
+        else:
+            count_text = "No threats detected"
+        count_label = QLabel(count_text)
+        count_label.setStyleSheet(f"color: {color}; font-weight: bold;")
+        details.addWidget(count_label)
+        details.addStretch()
+
+        top.addLayout(details, 1)
+        card_layout.addLayout(top)
+
+        if result.indicators:
+            sep = QFrame()
+            sep.setFixedHeight(1)
+            sep.setStyleSheet(f"background-color: {Colors.BORDER_MUTED};")
+            card_layout.addWidget(sep)
+
+            ind_header = QLabel(f"Threat Indicators ({result.indicator_count})")
+            ind_header.setFont(QFont("Segoe UI", 12, QFont.Weight.Bold))
+            ind_header.setStyleSheet(f"color: {Colors.TEXT_SECONDARY};")
+            card_layout.addWidget(ind_header)
 
             for ind in result.indicators:
-                ind_color = _RISK_COLORS[ind.severity]
-                ind_label = QLabel(f"  \u2022 {ind.description} (weight: {ind.weight})")
-                ind_label.setStyleSheet(f"color: {ind_color};")
-                card_layout.addWidget(ind_label)
+                card_layout.addWidget(self._build_indicator_row(ind))
 
         self._result_area.addWidget(card)
 
-    def _show_error(self, message: str) -> None:
-        error_label = QLabel(f"Error: {message}")
-        error_label.setStyleSheet(
-            "color: #dc2626; background-color: #fef2f2; border: 1px solid #fecaca;"
-            " border-radius: 6px; padding: 12px;"
+    def _build_indicator_row(self, indicator: ThreatIndicator) -> QFrame:
+        color = RISK_COLORS[indicator.severity]
+        bg = RISK_BG[indicator.severity]
+
+        row = QFrame()
+        row.setObjectName("indicator_row")
+        row.setStyleSheet(
+            f"#indicator_row {{ background-color: {bg};"
+            f" border-left: 3px solid {color};"
+            " border-radius: 6px; }}"
         )
-        self._result_area.addWidget(error_label)
+        layout = QHBoxLayout(row)
+        layout.setContentsMargins(14, 10, 14, 10)
+
+        desc = QLabel(indicator.description)
+        desc.setStyleSheet(f"color: {Colors.TEXT};")
+        desc.setWordWrap(True)
+        layout.addWidget(desc, 1)
+
+        weight = QLabel(f"+{indicator.weight}")
+        weight.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
+        weight.setStyleSheet(f"color: {color};")
+        weight.setFixedWidth(40)
+        weight.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        layout.addWidget(weight)
+
+        return row
+
+    def _show_error(self, message: str) -> None:
+        error = QLabel(f"Error: {message}")
+        error.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        error.setStyleSheet(
+            f"color: {Colors.DANGER};"
+            f" background-color: {Colors.ERROR_BG};"
+            f" border: 1px solid {Colors.ERROR_BORDER};"
+            " border-radius: 8px; padding: 16px;"
+        )
+        self._result_area.addWidget(error)
 
     def _clear_result(self) -> None:
         while self._result_area.count():
@@ -244,57 +386,112 @@ class MainWindow(QMainWindow):
             if widget is not None:
                 widget.deleteLater()
 
+    # ── History Page ─────────────────────────────────────
+
+    def _build_history_page(self) -> QWidget:
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+
+        content = QWidget()
+        content.setStyleSheet("background: transparent;")
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(32, 28, 32, 28)
+        layout.setSpacing(20)
+
+        title = QLabel("Analysis History")
+        title.setFont(QFont("Segoe UI", 22, QFont.Weight.Bold))
+        layout.addWidget(title)
+
+        subtitle = QLabel("All past URL analyses")
+        subtitle.setStyleSheet(f"color: {Colors.TEXT_SECONDARY};")
+        layout.addWidget(subtitle)
+
+        self._history_layout = QVBoxLayout()
+        self._history_layout.setSpacing(6)
+        layout.addLayout(self._history_layout)
+        layout.addStretch()
+
+        scroll.setWidget(content)
+        return scroll
+
+    def _refresh_recent(self) -> None:
+        self._clear_layout(self._recent_layout)
+        history = self._history_use_case.execute()
+        if not history:
+            empty = QLabel("No analyses yet. Enter a URL above to get started.")
+            empty.setStyleSheet(f"color: {Colors.TEXT_MUTED}; padding: 12px;")
+            self._recent_layout.addWidget(empty)
+            return
+        for result in reversed(history[-_MAX_RECENT:]):
+            self._recent_layout.addWidget(self._build_history_row(result))
+
     def _refresh_history(self) -> None:
-        while self._history_layout.count():
-            item = self._history_layout.takeAt(0)
+        self._clear_layout(self._history_layout)
+        history = self._history_use_case.execute()
+        if not history:
+            empty = QLabel("No analyses yet.")
+            empty.setStyleSheet(f"color: {Colors.TEXT_MUTED}; padding: 12px;")
+            self._history_layout.addWidget(empty)
+            return
+        for result in reversed(history):
+            self._history_layout.addWidget(self._build_history_row(result))
+
+    def _build_history_row(self, result: AnalysisResult) -> QFrame:
+        level = result.score.risk_level
+        color = RISK_COLORS[level]
+        bg = RISK_BG[level]
+
+        row = QFrame()
+        row.setObjectName("history_row")
+        row.setStyleSheet(
+            f"#history_row {{ background-color: {Colors.BG_SECONDARY};"
+            f" border: 1px solid {Colors.BORDER_MUTED};"
+            " border-radius: 8px; }}"
+        )
+        layout = QHBoxLayout(row)
+        layout.setContentsMargins(14, 10, 14, 10)
+        layout.setSpacing(14)
+
+        score_badge = QLabel(str(result.score.value))
+        score_badge.setFixedSize(40, 40)
+        score_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        score_badge.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
+        score_badge.setStyleSheet(f"background-color: {bg}; color: {color}; border-radius: 8px;")
+        layout.addWidget(score_badge)
+
+        info = QVBoxLayout()
+        info.setSpacing(2)
+        url_label = QLabel(result.url.raw_url)
+        url_label.setFont(QFont("Cascadia Code", 11))
+        url_label.setStyleSheet(f"color: {Colors.TEXT};")
+        info.addWidget(url_label)
+
+        indicator_count = result.indicator_count
+        meta_parts = [
+            f"{indicator_count} indicator{'s' if indicator_count != 1 else ''}",
+            result.analyzed_at.strftime("%H:%M"),
+        ]
+        meta = QLabel(" · ".join(meta_parts))
+        meta.setStyleSheet(f"color: {Colors.TEXT_MUTED}; font-size: 11px;")
+        info.addWidget(meta)
+        layout.addLayout(info, 1)
+
+        badge = QLabel(level.label_en)
+        badge.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
+        badge.setStyleSheet(f"color: {color};")
+        badge.setFixedWidth(80)
+        badge.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        layout.addWidget(badge)
+
+        return row
+
+    @staticmethod
+    def _clear_layout(layout: QVBoxLayout) -> None:
+        while layout.count():
+            item = layout.takeAt(0)
             if item is None:
                 continue
             widget = item.widget()
             if widget is not None:
                 widget.deleteLater()
-
-        history = self._history_use_case.execute()
-        if not history:
-            empty = QLabel("No analyses yet.")
-            empty.setStyleSheet("color: #9ca3af; padding: 12px;")
-            self._history_layout.addWidget(empty)
-            return
-
-        for result in reversed(history):
-            self._history_layout.addWidget(self._build_history_row(result))
-
-    def _build_history_row(self, result: AnalysisResult) -> QFrame:
-        row = QFrame()
-        row.setStyleSheet(
-            "QFrame { border: 1px solid #e5e7eb; border-radius: 6px;"
-            " padding: 8px; margin-bottom: 4px; }"
-        )
-        row_layout = QHBoxLayout(row)
-
-        level = result.score.risk_level
-        color = _RISK_COLORS[level]
-
-        dot = QLabel("\u25cf")
-        dot.setStyleSheet(f"color: {color}; font-size: 16px;")
-        dot.setFixedWidth(20)
-        row_layout.addWidget(dot)
-
-        url_label = QLabel(result.url.raw_url)
-        url_label.setFont(QFont("Consolas", 10))
-        url_label.setStyleSheet("color: #374151;")
-        row_layout.addWidget(url_label, 1)
-
-        score_label = QLabel(f"{result.score.value}")
-        score_label.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
-        score_label.setStyleSheet(f"color: {color};")
-        score_label.setFixedWidth(40)
-        score_label.setAlignment(Qt.AlignmentFlag.AlignRight)
-        row_layout.addWidget(score_label)
-
-        time_label = QLabel(result.analyzed_at.strftime("%H:%M"))
-        time_label.setStyleSheet("color: #9ca3af;")
-        time_label.setFixedWidth(50)
-        time_label.setAlignment(Qt.AlignmentFlag.AlignRight)
-        row_layout.addWidget(time_label)
-
-        return row
