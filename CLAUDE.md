@@ -50,10 +50,7 @@ interface → application → domain
 infrastructure ─┘
 ```
 
-- `domain/` has ZERO external dependencies. Pure Python only.
-- `application/` depends on `domain/` interfaces, never on `infrastructure/` directly.
-- `infrastructure/` implements `domain/` interfaces (dependency inversion).
-- `interface/` wires everything together and calls `application/`.
+Full rules: `docs/project/architecture.md`.
 
 ## Conventions and code review
 
