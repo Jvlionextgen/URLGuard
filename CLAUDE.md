@@ -39,7 +39,7 @@ src/urlguard/
 ├── domain/           — entities, value objects, repository interfaces, domain services
 ├── application/      — use cases (orchestration, no business logic)
 ├── infrastructure/   — HTTP client, storage, external APIs
-└── interface/        — CLI entry point
+└── interface/        — PySide6 desktop GUI
 ```
 
 ### Dependency rules

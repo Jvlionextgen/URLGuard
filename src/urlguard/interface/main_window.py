@@ -14,12 +14,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from urlguard.application import AnalyzeURL
+from urlguard.application import AnalyzeURL, GetAnalysisHistory
 from urlguard.domain import (
-    AnalysisRepository,
     AnalysisResult,
-    InvalidURLError,
     RiskLevel,
+    URLGuardError,
 )
 
 _RISK_COLORS = {
@@ -34,11 +33,11 @@ class MainWindow(QMainWindow):
     def __init__(
         self,
         use_case: AnalyzeURL,
-        repository: AnalysisRepository,
+        history_use_case: GetAnalysisHistory,
     ) -> None:
         super().__init__()
         self._use_case = use_case
-        self._repository = repository
+        self._history_use_case = history_use_case
 
         self.setWindowTitle("URLGuard")
         self.setMinimumSize(700, 500)
@@ -128,8 +127,11 @@ class MainWindow(QMainWindow):
 
         try:
             result = self._use_case.execute(raw_url)
-        except InvalidURLError as e:
+        except URLGuardError as e:
             self._show_error(str(e))
+            return
+        except OSError as e:
+            self._show_error(f"Storage error: {e}")
             return
 
         self._show_result(result)
@@ -178,7 +180,7 @@ class MainWindow(QMainWindow):
 
             for ind in result.indicators:
                 ind_color = _RISK_COLORS[ind.severity]
-                ind_label = QLabel(f"  • {ind.description} (weight: {ind.weight})")
+                ind_label = QLabel(f"  \u2022 {ind.description} (weight: {ind.weight})")
                 ind_label.setStyleSheet(f"color: {ind_color};")
                 card_layout.addWidget(ind_label)
 
@@ -206,7 +208,7 @@ class MainWindow(QMainWindow):
             if widget:
                 widget.deleteLater()
 
-        history = self._repository.find_all()
+        history = self._history_use_case.execute()
         if not history:
             empty = QLabel("No analyses yet.")
             empty.setStyleSheet("color: #9ca3af; padding: 12px;")
