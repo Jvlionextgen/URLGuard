@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QFrame,
@@ -20,6 +20,26 @@ from urlguard.domain import (
     RiskLevel,
     URLGuardError,
 )
+
+
+class _AnalysisWorker(QThread):
+    finished = Signal(object)
+    failed = Signal(str)
+
+    def __init__(self, use_case: AnalyzeURL, raw_url: str) -> None:
+        super().__init__()
+        self._use_case = use_case
+        self._raw_url = raw_url
+
+    def run(self) -> None:
+        try:
+            result = self._use_case.execute(self._raw_url)
+            self.finished.emit(result)
+        except URLGuardError as e:
+            self.failed.emit(str(e))
+        except OSError as e:
+            self.failed.emit(f"Storage error: {e}")
+
 
 _RISK_COLORS = {
     RiskLevel.LOW: "#22c55e",
@@ -124,19 +144,40 @@ class MainWindow(QMainWindow):
             return
 
         self._clear_result()
+        self._set_loading(True)
 
-        try:
-            result = self._use_case.execute(raw_url)
-        except URLGuardError as e:
-            self._show_error(str(e))
-            return
-        except OSError as e:
-            self._show_error(f"Storage error: {e}")
-            return
+        self._worker = _AnalysisWorker(self._use_case, raw_url)
+        self._worker.finished.connect(self._on_analysis_done)
+        self._worker.failed.connect(self._on_analysis_failed)
+        self._worker.start()
 
+    def _on_analysis_done(self, result: object) -> None:
+        self._set_loading(False)
+        assert isinstance(result, AnalysisResult)
         self._show_result(result)
         self._refresh_history()
         self._url_input.clear()
+
+    def _on_analysis_failed(self, message: str) -> None:
+        self._set_loading(False)
+        self._show_error(message)
+
+    def _set_loading(self, loading: bool) -> None:
+        self._analyze_btn.setEnabled(not loading)
+        self._url_input.setEnabled(not loading)
+        if loading:
+            self._analyze_btn.setText("Analyzing...")
+            loading_label = QLabel("Analyzing URL... (checking network)")
+            loading_label.setObjectName("loading_indicator")
+            loading_label.setStyleSheet(
+                "color: #3b82f6; background-color: #eff6ff; border: 1px solid #bfdbfe;"
+                " border-radius: 6px; padding: 12px;"
+            )
+            loading_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            self._result_area.addWidget(loading_label)
+        else:
+            self._analyze_btn.setText("Analyze")
+            self._clear_result()
 
     def _show_result(self, result: AnalysisResult) -> None:
         card = QFrame()
