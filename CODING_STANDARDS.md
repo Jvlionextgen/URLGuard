@@ -14,7 +14,7 @@ Every checkbox in the PR template must be honestly resolved — checked when don
 
 ## Cross-layer imports
 
-The dependency rules (`domain ← application ← interface`, `domain ← infrastructure`) are not enforced by a linter. The reviewer must verify that no import violates the layer boundaries defined in `docs/project/architecture.md`.
+Domain layer boundary is enforced by the commit hook and CI (`grep` for forbidden imports). The reviewer verifies the remaining boundaries: `application` must not import from `infrastructure` or `interface`; `infrastructure` must not import from `application` or `interface`.
 
 ## Test quality
 

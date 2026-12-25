@@ -49,6 +49,12 @@ resolve_tool() {
   return 1
 }
 
+# Layer boundary check
+if grep -rnE "(from|import) urlguard\.(application|infrastructure|interface)" "$repo/src/urlguard/domain/" 2>/dev/null; then
+  echo "Commit blocked: domain layer must not import from application, infrastructure, or interface." >&2
+  exit 2
+fi
+
 ruff=$(resolve_tool ruff)
 mypy=$(resolve_tool mypy)
 pytest=$(resolve_tool pytest)
