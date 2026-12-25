@@ -59,15 +59,23 @@ fi
 for layer in domain application infrastructure interface; do
   for other in domain application infrastructure interface; do
     [ "$layer" = "$other" ] && continue
-    if grep -rnE "from urlguard\.$other\.[a-z_]+ import" "$repo/src/urlguard/$layer/" 2>/dev/null; then
+    if grep -rnE "(from|import) urlguard\.$other\.[a-z0-9_]+" "$repo/src/urlguard/$layer/" 2>/dev/null; then
       echo "Commit blocked: $layer imports from $other's internal modules. Use 'from urlguard.$other import X' instead." >&2
       exit 2
     fi
   done
 done
 
+# Same check for tests (must use __init__.py imports)
+for other in domain application infrastructure interface; do
+  if grep -rnE "(from|import) urlguard\.$other\.[a-z0-9_]+" "$repo/tests/" 2>/dev/null; then
+    echo "Commit blocked: tests import from $other's internal modules. Use 'from urlguard.$other import X' instead." >&2
+    exit 2
+  fi
+done
+
 # Test placement check (infra imports must not be in tests/unit/)
-if grep -rlE "from urlguard\.infrastructure" "$repo/tests/unit/" 2>/dev/null; then
+if grep -rlE "(from|import) urlguard\.infrastructure" "$repo/tests/unit/" 2>/dev/null; then
   echo "Commit blocked: tests/unit/ must only contain domain tests. Move infrastructure tests to tests/integration/." >&2
   exit 2
 fi

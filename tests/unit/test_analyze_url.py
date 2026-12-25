@@ -1,8 +1,7 @@
 import pytest
 
 from urlguard.application import AnalyzeURL
-from urlguard.domain import AnalysisResult, InvalidURLError
-from urlguard.domain.repositories import AnalysisRepository
+from urlguard.domain import AnalysisRepository, AnalysisResult, InvalidURLError
 
 
 class TestAnalyzeURLHappyPath:
