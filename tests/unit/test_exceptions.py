@@ -1,8 +1,4 @@
-from urlguard.domain.exceptions import (
-    AnalysisError,
-    InvalidURLError,
-    URLGuardError,
-)
+from urlguard.domain import AnalysisError, InvalidURLError, URLGuardError
 
 
 class TestURLGuardError:

@@ -48,7 +48,7 @@ Value objects are:
 
 ## Imports
 
-- Absolute imports only: `from urlguard.domain.value_objects import URLComponents`
+- Absolute imports only: `from urlguard.domain import URLComponents`
 - Import order: stdlib, third-party, project (enforced by ruff)
 - Never import from a higher layer (domain must not import from application)
 - Other layers import from a layer's `__init__.py`, not its internal modules: `from urlguard.domain import PhishingAnalyzer`, not `from urlguard.domain.services import PhishingAnalyzer`

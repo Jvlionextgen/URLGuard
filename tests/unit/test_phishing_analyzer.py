@@ -1,6 +1,4 @@
-from urlguard.domain.enums import IndicatorType, RiskLevel
-from urlguard.domain.services import PhishingAnalyzer
-from urlguard.domain.value_objects import URLComponents
+from urlguard.domain import IndicatorType, PhishingAnalyzer, RiskLevel, URLComponents
 
 
 def _analyze(raw_url: str) -> list[IndicatorType]:

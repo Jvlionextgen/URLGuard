@@ -1,8 +1,13 @@
 from datetime import UTC, datetime
 
-from urlguard.domain.entities import AnalysisResult
-from urlguard.domain.enums import IndicatorType, RiskLevel
-from urlguard.domain.value_objects import RiskScore, ThreatIndicator, URLComponents
+from urlguard.domain import (
+    AnalysisResult,
+    IndicatorType,
+    RiskLevel,
+    RiskScore,
+    ThreatIndicator,
+    URLComponents,
+)
 
 
 class TestAnalysisResult:

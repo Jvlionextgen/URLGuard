@@ -1,6 +1,6 @@
 import pytest
 
-from urlguard.domain.enums import IndicatorType, RiskLevel
+from urlguard.domain import IndicatorType, InvalidScoreError, RiskLevel
 
 
 class TestRiskLevel:
@@ -24,11 +24,11 @@ class TestRiskLevel:
         assert RiskLevel.from_score(0) == RiskLevel.LOW
 
     def test_negative_score_raises(self) -> None:
-        with pytest.raises(ValueError):
+        with pytest.raises(InvalidScoreError):
             RiskLevel.from_score(-1)
 
     def test_over_100_raises(self) -> None:
-        with pytest.raises(ValueError):
+        with pytest.raises(InvalidScoreError):
             RiskLevel.from_score(101)
 
     def test_labels_pt_br(self) -> None:

@@ -21,7 +21,7 @@ for segment in "${segments[@]}"; do
     word=${words[$i]}
     case $word in
       git) i=$((i + 1)) ;;
-      -C|-c) i=$((i + 2)) ;;
+      -C|-c|--git-dir|--work-tree|--namespace) i=$((i + 2)) ;;
       -*=*) i=$((i + 1)) ;;
       -*) i=$((i + 1)) ;;
       *=*) i=$((i + 1)) ;;
@@ -70,7 +70,9 @@ if [ -n "$ruff" ]; then
   output=$("$ruff" format --check "$repo/src/" "$repo/tests/" 2>&1)
   rc=$?
   if [ "$rc" -ne 0 ]; then
+    errors=$(echo "$output" | head -10)
     echo "Commit blocked: ruff format check failed. Run 'ruff format src/ tests/' first." >&2
+    [ -n "$errors" ] && echo "$errors" >&2
     exit 2
   fi
 fi

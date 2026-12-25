@@ -1,7 +1,12 @@
 import pytest
 
-from urlguard.domain.enums import IndicatorType, RiskLevel
-from urlguard.domain.value_objects import RiskScore, ThreatIndicator
+from urlguard.domain import (
+    IndicatorType,
+    InvalidScoreError,
+    RiskLevel,
+    RiskScore,
+    ThreatIndicator,
+)
 
 
 def _indicator(weight: int, itype: IndicatorType = IndicatorType.ENTROPY) -> ThreatIndicator:
@@ -19,11 +24,11 @@ class TestRiskScore:
         assert score.value == 50
 
     def test_rejects_negative(self) -> None:
-        with pytest.raises(ValueError):
+        with pytest.raises(InvalidScoreError):
             RiskScore(value=-1)
 
     def test_rejects_over_100(self) -> None:
-        with pytest.raises(ValueError):
+        with pytest.raises(InvalidScoreError):
             RiskScore(value=101)
 
     def test_zero_is_valid(self) -> None:

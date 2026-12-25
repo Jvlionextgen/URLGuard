@@ -1,5 +1,7 @@
 from enum import Enum
 
+from urlguard.domain.exceptions import InvalidScoreError
+
 
 class RiskLevel(Enum):
     LOW = ("Seguro", "Safe")
@@ -14,7 +16,7 @@ class RiskLevel(Enum):
     @staticmethod
     def from_score(score: int) -> "RiskLevel":
         if score < 0 or score > 100:
-            raise ValueError(f"Score must be 0-100, got {score}")
+            raise InvalidScoreError(score)
         if score <= 25:
             return RiskLevel.LOW
         if score <= 50:

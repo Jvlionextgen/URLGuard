@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from urllib.parse import urlparse
 
 from urlguard.domain.enums import IndicatorType, RiskLevel
-from urlguard.domain.exceptions import InvalidURLError
+from urlguard.domain.exceptions import InvalidScoreError, InvalidURLError, InvalidWeightError
 
 _ALLOWED_SCHEMES = {"http", "https"}
 
@@ -90,7 +90,7 @@ class ThreatIndicator:
 
     def __post_init__(self) -> None:
         if self.weight < 0 or self.weight > 100:
-            raise ValueError(f"Weight must be 0-100, got {self.weight}")
+            raise InvalidWeightError(self.weight)
 
 
 @dataclass(frozen=True)
@@ -99,7 +99,7 @@ class RiskScore:
 
     def __post_init__(self) -> None:
         if self.value < 0 or self.value > 100:
-            raise ValueError(f"Score must be 0-100, got {self.value}")
+            raise InvalidScoreError(self.value)
 
     @property
     def risk_level(self) -> RiskLevel:
