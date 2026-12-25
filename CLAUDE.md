@@ -55,34 +55,17 @@ infrastructure ─┘
 - `infrastructure/` implements `domain/` interfaces (dependency inversion).
 - `interface/` wires everything together and calls `application/`.
 
-## Conventions
+## Conventions and code review
 
-See `docs/project/conventions.md` for the full reference.
+All conventions: `docs/project/conventions.md`. Enforce all rules during review.
 
-- PEP 8 naming: `snake_case` for functions/variables, `PascalCase` for classes
-- Value objects are immutable `dataclass(frozen=True)` with validation in `__post_init__`
-- Domain errors are custom exceptions, not generic `ValueError`
-- Zero comments in code — rename until it reads clearly
-- All code, docs, commits, issues, and PRs in English
-- Max 300 lines per `.py` file — split when approaching
+TDD: Red → Green → Refactor. Domain tests (`tests/unit/`) must be pure — no network, no filesystem. Use fakes, not mocks.
 
-## TDD workflow
-
-1. Write a failing test first (Red)
-2. Write the minimum code to pass (Green)
-3. Refactor while tests stay green (Refactor)
-
-Domain tests (`tests/unit/`) must run without network, filesystem, or external services. Use fakes, not mocks, for repository interfaces.
+Commits use inline `-m`, not heredocs (the commit hook parses `-m` directly).
 
 ## Documentation
 
-| Change type | Docs required |
-|-------------|---------------|
-| New analysis technique | Update `docs/project/architecture.md` |
-| Architecture change | ADR in `docs/adr/NNNN-<title>.md` |
-| Discovery (approach that failed) | Learning in `docs/learnings/NNNN-<title>.md` |
-| Bug fix only | No docs (describe in commit message) |
-| Refactor only | No docs unless architecture changes |
+When to update docs: see `CONTRIBUTING.md` → "Documentation updates".
 
 ## Agent skills
 

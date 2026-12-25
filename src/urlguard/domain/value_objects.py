@@ -123,6 +123,4 @@ class RiskScore:
             return 0.0
         length = len(text)
         counts = Counter(text)
-        return -sum(
-            (c / length) * math.log2(c / length) for c in counts.values()
-        )
+        return -sum((c / length) * math.log2(c / length) for c in counts.values())

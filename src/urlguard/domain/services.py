@@ -58,9 +58,7 @@ _HOMOGLYPH_MAP: dict[str, str] = {
     "!": "i",
 }
 
-_HOMOGLYPH_PATTERN = re.compile(
-    r"[" + re.escape("".join(_HOMOGLYPH_MAP.keys())) + r"]"
-)
+_HOMOGLYPH_PATTERN = re.compile(r"[" + re.escape("".join(_HOMOGLYPH_MAP.keys())) + r"]")
 
 
 class PhishingAnalyzer:
