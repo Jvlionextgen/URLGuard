@@ -54,7 +54,7 @@ Full rules: `docs/project/architecture.md`.
 
 ## Conventions and code review
 
-All conventions: `docs/project/conventions.md`. Enforce all rules during review.
+All conventions: `docs/project/conventions.md`. Review judgement calls: `CODING_STANDARDS.md`. Enforce all rules during review.
 
 TDD: Red → Green → Refactor. Domain tests (`tests/unit/`) must be pure — no network, no filesystem. Use fakes, not mocks.
 
