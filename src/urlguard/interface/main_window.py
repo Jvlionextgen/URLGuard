@@ -197,15 +197,19 @@ class MainWindow(QMainWindow):
     def _clear_result(self) -> None:
         while self._result_area.count():
             item = self._result_area.takeAt(0)
+            if item is None:
+                continue
             widget = item.widget()
-            if widget:
+            if widget is not None:
                 widget.deleteLater()
 
     def _refresh_history(self) -> None:
         while self._history_layout.count():
             item = self._history_layout.takeAt(0)
+            if item is None:
+                continue
             widget = item.widget()
-            if widget:
+            if widget is not None:
                 widget.deleteLater()
 
         history = self._history_use_case.execute()
