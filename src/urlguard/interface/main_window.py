@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import contextlib
 
-from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtCore import QThread, Signal
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
     QFileDialog,
@@ -30,9 +30,19 @@ from urlguard.interface.page_builders import (
     build_sidebar,
 )
 from urlguard.interface.theme import Colors
-from urlguard.interface.widgets import build_history_row, build_result_card
+from urlguard.interface.widgets import (
+    build_error_label,
+    build_history_row,
+    build_loading_label,
+    build_result_card,
+)
 
 _MAX_RECENT = 5
+_NAV_ACTIVE = (
+    f"background-color: {Colors.SIDEBAR_ACTIVE}; color: {Colors.TEXT};"
+    f" border-left: 3px solid {Colors.ACCENT};"
+    " text-align: left; padding: 12px 20px; font-weight: bold;"
+)
 
 
 class _AnalysisWorker(QThread):
@@ -74,6 +84,8 @@ class MainWindow(QMainWindow):
         self._export_csv_use_case = export_csv_use_case
         self._settings_repo = settings_repository
         self._worker: _AnalysisWorker | None = None
+        self._last_result: AnalysisResult | None = None
+        self._detailed_mode = False
 
         self.setWindowTitle("URLGuard")
         self.setMinimumSize(900, 600)
@@ -127,13 +139,7 @@ class MainWindow(QMainWindow):
         for i, btn in enumerate(self._nav_buttons):
             is_active = i == index
             btn.setProperty("active", is_active)
-            btn.setStyleSheet(
-                f"background-color: {Colors.SIDEBAR_ACTIVE}; color: {Colors.TEXT};"
-                f" border-left: 3px solid {Colors.ACCENT};"
-                " text-align: left; padding: 12px 20px; font-weight: bold;"
-                if is_active
-                else ""
-            )
+            btn.setStyleSheet(_NAV_ACTIVE if is_active else "")
         if index == 1:
             self._refresh_history()
 
@@ -152,49 +158,43 @@ class MainWindow(QMainWindow):
         self._set_loading(False)
         if not isinstance(result, AnalysisResult):
             return
-        self._result_area.addWidget(build_result_card(result))
+        self._last_result = result
+        self._detailed_mode = False
+        self._show_result_card()
         self._refresh_recent()
         self._url_input.clear()
 
+    def _show_result_card(self) -> None:
+        self._clear_result()
+        if self._last_result is None:
+            return
+        card = build_result_card(
+            self._last_result,
+            detailed=self._detailed_mode,
+            on_toggle=self._toggle_detail_mode,
+        )
+        self._result_area.addWidget(card)
+
+    def _toggle_detail_mode(self) -> None:
+        self._detailed_mode = not self._detailed_mode
+        self._show_result_card()
+
     def _on_analysis_failed(self, message: str) -> None:
         self._set_loading(False)
-        self._show_error(message)
+        self._result_area.addWidget(build_error_label(message))
 
     def _set_loading(self, loading: bool) -> None:
         self._analyze_btn.setEnabled(not loading)
         self._url_input.setEnabled(not loading)
         if loading:
             self._analyze_btn.setText("Scanning...")
-            indicator = QLabel("Analyzing URL \u2014 checking network indicators...")
-            indicator.setObjectName("loading_indicator")
-            indicator.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            indicator.setStyleSheet(
-                f"color: {Colors.ACCENT};"
-                f" background-color: {Colors.LOADING_BG};"
-                f" border: 1px solid {Colors.LOADING_BORDER};"
-                " border-radius: 8px; padding: 16px;"
-            )
-            self._result_area.addWidget(indicator)
+            self._result_area.addWidget(build_loading_label())
         else:
             self._analyze_btn.setText("Scan")
             self._clear_result()
 
-    def _show_error(self, message: str) -> None:
-        error = QLabel(f"Error: {message}")
-        error.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        error.setStyleSheet(
-            f"color: {Colors.DANGER};"
-            f" background-color: {Colors.ERROR_BG};"
-            f" border: 1px solid {Colors.ERROR_BORDER};"
-            " border-radius: 8px; padding: 16px;"
-        )
-        self._result_area.addWidget(error)
-
     def _clear_result(self) -> None:
-        while self._result_area.count():
-            item = self._result_area.takeAt(0)
-            if item is None:
-                continue
+        while (item := self._result_area.takeAt(0)) is not None:
             widget = item.widget()
             if widget is not None:
                 widget.deleteLater()
