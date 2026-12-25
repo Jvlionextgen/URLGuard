@@ -78,6 +78,17 @@ class TestHomoglyph:
         assert IndicatorType.HOMOGLYPH not in _analyze("https://example.com")
 
 
+class TestPunycode:
+    def test_flags_punycode_domain(self) -> None:
+        assert IndicatorType.PUNYCODE in _analyze("https://xn--pypal-4ve.com")
+
+    def test_does_not_flag_normal_domain(self) -> None:
+        assert IndicatorType.PUNYCODE not in _analyze("https://google.com")
+
+    def test_flags_punycode_subdomain(self) -> None:
+        assert IndicatorType.PUNYCODE in _analyze("https://xn--ggle-0nda.example.com")
+
+
 class TestExcessiveSubdomains:
     def test_flags_many_subdomains(self) -> None:
         assert IndicatorType.EXCESSIVE_SUBDOMAINS in _analyze("https://login.secure.bank.evil.com")

@@ -88,6 +88,7 @@ class PhishingAnalyzer:
         indicators.extend(_check_path_depth(url))
         indicators.extend(_check_entropy(url))
         indicators.extend(_check_homoglyphs(url))
+        indicators.extend(_check_punycode(url))
         indicators.extend(_check_excessive_subdomains(url))
         indicators.extend(_check_url_shortener(url))
 
@@ -192,6 +193,25 @@ def _check_homoglyphs(url: URLComponents) -> list[ThreatIndicator]:
                 description=(
                     f"Hostname '{url.host}' contains characters"
                     " that imitate letters (homoglyph attack)"
+                ),
+            )
+        ]
+    return []
+
+
+def _check_punycode(url: URLComponents) -> list[ThreatIndicator]:
+    if url.is_ip_address:
+        return []
+    labels = url.host.split(".")
+    if any(label.startswith("xn--") for label in labels):
+        return [
+            ThreatIndicator(
+                indicator_type=IndicatorType.PUNYCODE,
+                severity=RiskLevel.HIGH,
+                weight=30,
+                description=(
+                    f"Domain '{url.host}' uses punycode"
+                    " (internationalized characters that may imitate real domains)"
                 ),
             )
         ]

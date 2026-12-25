@@ -22,8 +22,13 @@ from urlguard.application import (
     ExportHistoryCSV,
     GetAnalysisHistory,
 )
-from urlguard.domain import AnalysisResult, URLGuardError
-from urlguard.interface.page_builders import build_history_page, build_scan_page, build_sidebar
+from urlguard.domain import AnalysisResult, SettingsRepository, URLGuardError
+from urlguard.interface.page_builders import (
+    build_history_page,
+    build_scan_page,
+    build_settings_page,
+    build_sidebar,
+)
 from urlguard.interface.theme import Colors
 from urlguard.interface.widgets import build_history_row, build_result_card
 
@@ -59,6 +64,7 @@ class MainWindow(QMainWindow):
         clear_history_use_case: ClearHistory,
         delete_analysis_use_case: DeleteAnalysis,
         export_csv_use_case: ExportHistoryCSV,
+        settings_repository: SettingsRepository | None = None,
     ) -> None:
         super().__init__()
         self._use_case = use_case
@@ -66,6 +72,7 @@ class MainWindow(QMainWindow):
         self._clear_history_use_case = clear_history_use_case
         self._delete_analysis_use_case = delete_analysis_use_case
         self._export_csv_use_case = export_csv_use_case
+        self._settings_repo = settings_repository
         self._worker: _AnalysisWorker | None = None
 
         self.setWindowTitle("URLGuard")
@@ -96,9 +103,18 @@ class MainWindow(QMainWindow):
         )
         self._history_layout = history_refs.history_layout
         self._stack.addWidget(history_page)
+
+        settings_page, settings_refs = build_settings_page(
+            on_save=self._on_save_settings,
+        )
+        self._gsb_key_input = settings_refs.gsb_key_input
+        self._vt_key_input = settings_refs.vt_key_input
+        self._settings_status = settings_refs.status_label
+        self._stack.addWidget(settings_page)
         root.addWidget(self._stack, 1)
 
         self._navigate(0)
+        self._load_settings()
         self._refresh_recent()
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
@@ -111,16 +127,13 @@ class MainWindow(QMainWindow):
         for i, btn in enumerate(self._nav_buttons):
             is_active = i == index
             btn.setProperty("active", is_active)
-            if is_active:
-                btn.setStyleSheet(
-                    f"background-color: {Colors.SIDEBAR_ACTIVE};"
-                    f" color: {Colors.TEXT};"
-                    f" border-left: 3px solid {Colors.ACCENT};"
-                    " text-align: left; padding: 12px 20px;"
-                    " font-weight: bold;"
-                )
-            else:
-                btn.setStyleSheet("")
+            btn.setStyleSheet(
+                f"background-color: {Colors.SIDEBAR_ACTIVE}; color: {Colors.TEXT};"
+                f" border-left: 3px solid {Colors.ACCENT};"
+                " text-align: left; padding: 12px 20px; font-weight: bold;"
+                if is_active
+                else ""
+            )
         if index == 1:
             self._refresh_history()
 
@@ -185,6 +198,24 @@ class MainWindow(QMainWindow):
             widget = item.widget()
             if widget is not None:
                 widget.deleteLater()
+
+    def _load_settings(self) -> None:
+        if self._settings_repo is None:
+            return
+        gsb = self._settings_repo.get("gsb_api_key") or ""
+        vt = self._settings_repo.get("vt_api_key") or ""
+        self._gsb_key_input.setText(gsb)
+        self._vt_key_input.setText(vt)
+
+    def _on_save_settings(self) -> None:
+        if self._settings_repo is None:
+            return
+        keys = {"gsb_api_key": self._gsb_key_input, "vt_api_key": self._vt_key_input}
+        with contextlib.suppress(OSError):
+            for key, field in keys.items():
+                val = field.text().strip()
+                self._settings_repo.set(key, val) if val else self._settings_repo.delete(key)
+        self._settings_status.setText("Settings saved!")
 
     def _on_clear_history(self) -> None:
         reply = QMessageBox.question(
@@ -251,21 +282,17 @@ class MainWindow(QMainWindow):
             self._history_layout.addWidget(build_history_row(result, on_delete=on_delete))
 
     def _on_delete_entry(self, analyzed_at: object) -> None:
-        from datetime import datetime
+        from datetime import datetime as _dt
 
-        if not isinstance(analyzed_at, datetime):
-            return
-        with contextlib.suppress(OSError):
-            self._delete_analysis_use_case.execute(analyzed_at)
-        self._refresh_history()
-        self._refresh_recent()
+        if isinstance(analyzed_at, _dt):
+            with contextlib.suppress(OSError):
+                self._delete_analysis_use_case.execute(analyzed_at)
+            self._refresh_history()
+            self._refresh_recent()
 
     @staticmethod
     def _clear_layout(layout: QVBoxLayout) -> None:
-        while layout.count():
-            item = layout.takeAt(0)
-            if item is None:
-                continue
+        while (item := layout.takeAt(0)) is not None:
             widget = item.widget()
             if widget is not None:
                 widget.deleteLater()

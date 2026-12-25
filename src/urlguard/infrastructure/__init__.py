@@ -3,9 +3,17 @@ from urlguard.infrastructure.repositories import (
     InMemoryAnalysisRepository,
     JsonFileAnalysisRepository,
 )
+from urlguard.infrastructure.settings import JsonFileSettingsRepository
+from urlguard.infrastructure.threat_intel import (
+    GoogleSafeBrowsingProvider,
+    VirusTotalProvider,
+)
 
 __all__ = [
+    "GoogleSafeBrowsingProvider",
     "HttpNetworkChecker",
     "InMemoryAnalysisRepository",
     "JsonFileAnalysisRepository",
+    "JsonFileSettingsRepository",
+    "VirusTotalProvider",
 ]

@@ -66,7 +66,7 @@ def build_sidebar(
     layout.addWidget(sep)
     layout.addSpacing(12)
 
-    for text, index in [("Scanner", 0), ("History", 1)]:
+    for text, index in [("Scanner", 0), ("History", 1), ("Settings", 2)]:
         btn = QPushButton(f"    {text}")
         btn.setObjectName("nav_btn")
         btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -86,6 +86,13 @@ def build_sidebar(
 
 class HistoryPageRefs(NamedTuple):
     history_layout: QVBoxLayout
+
+
+class SettingsPageRefs(NamedTuple):
+    gsb_key_input: QLineEdit
+    vt_key_input: QLineEdit
+    save_btn: QPushButton
+    status_label: QLabel
 
 
 class ScanPageRefs(NamedTuple):
@@ -208,4 +215,69 @@ def build_history_page(
 
     scroll.setWidget(content)
     refs = HistoryPageRefs(history_layout=history_layout)
+    return scroll, refs
+
+
+def _build_key_field(label_text: str, parent: QVBoxLayout) -> QLineEdit:
+    label = QLabel(label_text)
+    label.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
+    parent.addWidget(label)
+    field = QLineEdit()
+    field.setPlaceholderText("Paste your API key here...")
+    field.setMinimumHeight(40)
+    field.setEchoMode(QLineEdit.EchoMode.Password)
+    parent.addWidget(field)
+    parent.addSpacing(16)
+    return field
+
+
+def build_settings_page(
+    on_save: Callable[[], None],
+) -> tuple[QWidget, SettingsPageRefs]:
+    scroll = QScrollArea()
+    scroll.setWidgetResizable(True)
+    scroll.setFrameShape(QFrame.Shape.NoFrame)
+
+    content = QWidget()
+    content.setStyleSheet("background: transparent;")
+    layout = QVBoxLayout(content)
+    layout.setContentsMargins(32, 28, 32, 28)
+    layout.setSpacing(20)
+
+    title = QLabel("Settings")
+    title.setFont(QFont("Segoe UI", 22, QFont.Weight.Bold))
+    layout.addWidget(title)
+
+    subtitle = QLabel("Configure API keys for threat intelligence (optional)")
+    subtitle.setStyleSheet(f"color: {Colors.TEXT_SECONDARY};")
+    layout.addWidget(subtitle)
+    layout.addSpacing(8)
+
+    gsb_input = _build_key_field("Google Safe Browsing API Key", layout)
+    vt_input = _build_key_field("VirusTotal API Key", layout)
+
+    btn_row = QHBoxLayout()
+    save_btn = QPushButton("Save Settings")
+    save_btn.setObjectName("analyze_btn")
+    save_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+    save_btn.setMinimumHeight(44)
+    save_btn.setMinimumWidth(140)
+    save_btn.clicked.connect(on_save)
+    btn_row.addWidget(save_btn)
+    btn_row.addStretch()
+    layout.addLayout(btn_row)
+
+    status_label = QLabel("")
+    status_label.setStyleSheet(f"color: {Colors.ACCENT};")
+    layout.addWidget(status_label)
+
+    layout.addStretch()
+    scroll.setWidget(content)
+
+    refs = SettingsPageRefs(
+        gsb_key_input=gsb_input,
+        vt_key_input=vt_input,
+        save_btn=save_btn,
+        status_label=status_label,
+    )
     return scroll, refs
