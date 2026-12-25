@@ -47,7 +47,8 @@ Implements `domain/` interfaces. All I/O lives here.
 
 Entry points that wire the layers together.
 
-- **CLI**: command-line interface via argparse
+- **app.py**: application entry point — creates `QApplication`, wires use case + repository, launches main window
+- **MainWindow**: PySide6 GUI — URL input, analysis result display with risk colors, persistent history panel
 
 ## Dependency rules
 
