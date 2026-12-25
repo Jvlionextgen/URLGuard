@@ -53,6 +53,9 @@ class FakeAnalysisRepository(AnalysisRepository):
     def find_all(self) -> list[AnalysisResult]:
         return list(self.saved)
 
+    def clear(self) -> None:
+        self.saved.clear()
+
 
 class TestAnalyzeURLWithRepository:
     def test_saves_result_to_repository(self) -> None:

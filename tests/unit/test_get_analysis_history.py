@@ -12,6 +12,9 @@ class FakeAnalysisRepository:
     def find_all(self) -> list[AnalysisResult]:
         return list(self.saved)
 
+    def clear(self) -> None:
+        self.saved.clear()
+
 
 class TestGetAnalysisHistory:
     def test_returns_empty_when_no_analyses(self) -> None:

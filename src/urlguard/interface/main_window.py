@@ -1,13 +1,16 @@
 from __future__ import annotations
 
+import contextlib
+
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtGui import QCloseEvent, QFont
 from PySide6.QtWidgets import (
+    QFileDialog,
     QFrame,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
     QMainWindow,
+    QMessageBox,
     QPushButton,
     QScrollArea,
     QStackedWidget,
@@ -15,10 +18,16 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from urlguard.application import AnalyzeURL, GetAnalysisHistory
+from urlguard.application import (
+    AnalyzeURL,
+    ClearHistory,
+    ExportHistoryCSV,
+    GetAnalysisHistory,
+)
 from urlguard.domain import AnalysisResult, URLGuardError
+from urlguard.interface.page_builders import build_scan_page, build_sidebar
 from urlguard.interface.theme import Colors
-from urlguard.interface.widgets import build_history_row, build_result_card, build_sidebar
+from urlguard.interface.widgets import build_history_row, build_result_card
 
 _MAX_RECENT = 5
 
@@ -49,10 +58,14 @@ class MainWindow(QMainWindow):
         self,
         use_case: AnalyzeURL,
         history_use_case: GetAnalysisHistory,
+        clear_history_use_case: ClearHistory,
+        export_csv_use_case: ExportHistoryCSV,
     ) -> None:
         super().__init__()
         self._use_case = use_case
         self._history_use_case = history_use_case
+        self._clear_history_use_case = clear_history_use_case
+        self._export_csv_use_case = export_csv_use_case
         self._worker: _AnalysisWorker | None = None
 
         self.setWindowTitle("URLGuard")
@@ -69,8 +82,14 @@ class MainWindow(QMainWindow):
         sidebar, self._nav_buttons = build_sidebar(self._navigate)
         root.addWidget(sidebar)
 
+        scan_page, scan_refs = build_scan_page(self._on_analyze)
+        self._url_input = scan_refs.url_input
+        self._analyze_btn = scan_refs.analyze_btn
+        self._result_area = scan_refs.result_area
+        self._recent_layout = scan_refs.recent_layout
+
         self._stack = QStackedWidget()
-        self._stack.addWidget(self._build_scan_page())
+        self._stack.addWidget(scan_page)
         self._stack.addWidget(self._build_history_page())
         root.addWidget(self._stack, 1)
 
@@ -99,64 +118,6 @@ class MainWindow(QMainWindow):
                 btn.setStyleSheet("")
         if index == 1:
             self._refresh_history()
-
-    def _build_scan_page(self) -> QWidget:
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.Shape.NoFrame)
-
-        content = QWidget()
-        content.setStyleSheet("background: transparent;")
-        layout = QVBoxLayout(content)
-        layout.setContentsMargins(32, 28, 32, 28)
-        layout.setSpacing(20)
-
-        title = QLabel("URL Scanner")
-        title.setFont(QFont("Segoe UI", 22, QFont.Weight.Bold))
-        layout.addWidget(title)
-
-        subtitle = QLabel("Analyze URLs for phishing indicators and security threats")
-        subtitle.setStyleSheet(f"color: {Colors.TEXT_SECONDARY};")
-        layout.addWidget(subtitle)
-        layout.addSpacing(4)
-
-        input_row = QHBoxLayout()
-        input_row.setSpacing(10)
-        self._url_input = QLineEdit()
-        self._url_input.setPlaceholderText("Enter URL to analyze...")
-        self._url_input.setMinimumHeight(44)
-        self._url_input.returnPressed.connect(self._on_analyze)
-        input_row.addWidget(self._url_input)
-
-        self._analyze_btn = QPushButton("Scan")
-        self._analyze_btn.setObjectName("analyze_btn")
-        self._analyze_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._analyze_btn.setMinimumHeight(44)
-        self._analyze_btn.setMinimumWidth(100)
-        self._analyze_btn.clicked.connect(self._on_analyze)
-        input_row.addWidget(self._analyze_btn)
-        layout.addLayout(input_row)
-
-        self._result_area = QVBoxLayout()
-        self._result_area.setSpacing(10)
-        layout.addLayout(self._result_area)
-
-        self._recent_section = QWidget()
-        recent_layout = QVBoxLayout(self._recent_section)
-        recent_layout.setContentsMargins(0, 0, 0, 0)
-        recent_layout.setSpacing(8)
-        recent_header = QLabel("Recent Analyses")
-        recent_header.setFont(QFont("Segoe UI", 14, QFont.Weight.Bold))
-        recent_header.setStyleSheet(f"color: {Colors.TEXT_SECONDARY};")
-        recent_layout.addWidget(recent_header)
-        self._recent_layout = QVBoxLayout()
-        self._recent_layout.setSpacing(6)
-        recent_layout.addLayout(self._recent_layout)
-        layout.addWidget(self._recent_section)
-
-        layout.addStretch()
-        scroll.setWidget(content)
-        return scroll
 
     def _on_analyze(self) -> None:
         raw_url = self._url_input.text().strip()
@@ -235,9 +196,27 @@ class MainWindow(QMainWindow):
         title.setFont(QFont("Segoe UI", 22, QFont.Weight.Bold))
         layout.addWidget(title)
 
+        header_row = QHBoxLayout()
+        header_col = QVBoxLayout()
         subtitle = QLabel("All past URL analyses")
         subtitle.setStyleSheet(f"color: {Colors.TEXT_SECONDARY};")
-        layout.addWidget(subtitle)
+        header_col.addWidget(subtitle)
+        header_row.addLayout(header_col, 1)
+
+        export_btn = QPushButton("Export CSV")
+        export_btn.setObjectName("action_btn")
+        export_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        export_btn.setMinimumHeight(36)
+        export_btn.clicked.connect(self._on_export_csv)
+        header_row.addWidget(export_btn)
+
+        clear_btn = QPushButton("Clear All")
+        clear_btn.setObjectName("danger_btn")
+        clear_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        clear_btn.setMinimumHeight(36)
+        clear_btn.clicked.connect(self._on_clear_history)
+        header_row.addWidget(clear_btn)
+        layout.addLayout(header_row)
 
         self._history_layout = QVBoxLayout()
         self._history_layout.setSpacing(6)
@@ -246,6 +225,37 @@ class MainWindow(QMainWindow):
 
         scroll.setWidget(content)
         return scroll
+
+    def _on_clear_history(self) -> None:
+        reply = QMessageBox.question(
+            self,
+            "Clear History",
+            "Delete all analysis history? This cannot be undone.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+        with contextlib.suppress(OSError):
+            self._clear_history_use_case.execute()
+        self._refresh_history()
+        self._refresh_recent()
+
+    def _on_export_csv(self) -> None:
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Export History",
+            "urlguard_history.csv",
+            "CSV Files (*.csv)",
+        )
+        if not path:
+            return
+        try:
+            csv_data = self._export_csv_use_case.execute()
+            with open(path, "w", encoding="utf-8", newline="") as f:
+                f.write(csv_data)
+        except OSError:
+            QMessageBox.warning(self, "Export Failed", "Could not write file.")
 
     def _refresh_recent(self) -> None:
         self._clear_layout(self._recent_layout)
