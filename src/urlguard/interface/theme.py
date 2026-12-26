@@ -184,4 +184,10 @@ def build_stylesheet() -> str:
             border-radius: 4px;
             padding: 6px 10px;
         }}
+        QStatusBar {{
+            background-color: {c.BG_SECONDARY};
+            color: {c.ACCENT};
+            font-size: 12px;
+            padding: 4px 12px;
+        }}
     """
