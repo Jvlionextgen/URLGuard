@@ -24,6 +24,7 @@ from urlguard.domain import (
     URLGuardError,
 )
 from urlguard.infrastructure import check_for_update, is_online
+from urlguard.interface.i18n import INDICATOR_PT, SEVERITY_PT
 
 
 class Bridge:
@@ -94,21 +95,43 @@ class Bridge:
         except OSError:
             return False
 
+    def read_clipboard(self) -> str:
+        try:
+            import ctypes
+
+            u, k = ctypes.windll.user32, ctypes.windll.kernel32  # type: ignore[attr-defined]
+            if not u.OpenClipboard(0):
+                return ""
+            try:
+                h = u.GetClipboardData(13)
+                if not h:
+                    return ""
+                p = k.GlobalLock(h)
+                if not p:
+                    return ""
+                try:
+                    return ctypes.wstring_at(p)  # type: ignore[attr-defined]
+                finally:
+                    k.GlobalUnlock(h)
+            finally:
+                u.CloseClipboard()
+        except Exception:
+            return ""
+
     def get_settings(self) -> dict[str, Any]:
         return {
             "gsb_api_key": self._settings.get("gsb_api_key") or "",
             "vt_api_key": self._settings.get("vt_api_key") or "",
             "language": self._settings.get("language") or "pt-br",
+            "clipboard_detect": self._settings.get("clipboard_detect") != "false",
         }
 
     def save_settings(self, data: dict[str, Any]) -> bool:
         with contextlib.suppress(OSError):
-            for key in ("gsb_api_key", "vt_api_key", "language"):
+            for key in ("gsb_api_key", "vt_api_key", "language", "clipboard_detect"):
                 val = data.get(key, "")
-                if val:
-                    self._settings.set(key, str(val))
-                else:
-                    self._settings.delete(key)
+                s = str(val).lower() if isinstance(val, bool) else str(val)
+                self._settings.set(key, s) if s else self._settings.delete(key)
             return True
         return False
 
@@ -157,77 +180,6 @@ def html_path() -> Path:
     return base / "index.html"
 
 
-_SEVERITY_PT: dict[str, str] = {
-    "LOW": "Baixa",
-    "MEDIUM": "Média",
-    "HIGH": "Alta",
-    "CRITICAL": "Alta",
-}
-
-_INDICATOR_PT: dict[str, dict[str, str]] = {
-    "entropy": {
-        "title": "Endereço parece gerado ao acaso",
-        "explain": "Sites falsos às vezes usam nomes aleatórios",
-    },
-    "ip_address": {
-        "title": "Usa endereço IP em vez de domínio",
-        "explain": "Sites legítimos raramente usam IP no endereço",
-    },
-    "homoglyph": {
-        "title": "Letras trocadas para imitar outro site",
-        "explain": "Caracteres parecidos substituem letras do domínio original",
-    },
-    "path_depth": {
-        "title": "Caminho muito longo na URL",
-        "explain": "URLs de phishing costumam ter caminhos profundos para enganar",
-    },
-    "suspicious_keyword": {
-        "title": "Palavra suspeita na URL",
-        "explain": "Termos como login, verify ou secure são comuns em golpes",
-    },
-    "suspicious_tld": {
-        "title": "Extensão de domínio suspeita",
-        "explain": "Alguns domínios são mais usados em sites fraudulentos",
-    },
-    "no_https": {
-        "title": "Conexão não é segura",
-        "explain": "O site não usa criptografia para proteger seus dados",
-    },
-    "redirect_chain": {
-        "title": "Vários redirecionamentos detectados",
-        "explain": "O link passa por vários sites antes do destino final",
-    },
-    "ssl_invalid": {
-        "title": "Certificado de segurança inválido",
-        "explain": "O certificado SSL do site está expirado ou é falso",
-    },
-    "suspicious_redirect": {
-        "title": "Redirecionamento suspeito",
-        "explain": "O link leva a um site diferente do esperado",
-    },
-    "punycode": {
-        "title": "Domínio usa caracteres internacionais",
-        "explain": "Caracteres especiais podem disfarçar o endereço real",
-    },
-    "excessive_subdomains": {
-        "title": "Muitos subdomínios na URL",
-        "explain": "Excesso de subdomínios é comum em URLs de phishing",
-    },
-    "url_shortener": {
-        "title": "Link encurtado",
-        "explain": "Encurtadores escondem o destino real do link",
-    },
-    "google_safe_browsing": {
-        "title": "Listado no Google Safe Browsing",
-        "explain": "O Google identificou este site como perigoso",
-    },
-    "virustotal": {
-        "title": "Detectado pelo VirusTotal",
-        "explain": "Mecanismos de segurança marcaram este site como ameaça",
-    },
-}
-
-
 def _get_verdict(score: int, n_indicators: int) -> dict[str, str]:
     level = RiskLevel.from_score(score)
     if level == RiskLevel.LOW:
@@ -261,9 +213,8 @@ def _serialize(result: AnalysisResult) -> dict[str, Any]:
     if not indicators:
         summary = "Nenhum sinal encontrado"
     else:
-        first_title = _INDICATOR_PT.get(indicators[0].indicator_type.value, {}).get(
-            "title", indicators[0].description
-        )
+        pt = INDICATOR_PT.get(indicators[0].indicator_type.value)
+        first_title = pt[0] if pt else indicators[0].description
         extra = len(indicators) - 1
         summary = f"{first_title} e +{extra}" if extra else first_title
 
@@ -283,13 +234,11 @@ def _serialize(result: AnalysisResult) -> dict[str, Any]:
         "indicators": [
             {
                 "type": ind.indicator_type.value,
-                "severity_label": _SEVERITY_PT.get(ind.severity.name, "Média"),
+                "severity_label": SEVERITY_PT.get(ind.severity.name, "Média"),
                 "severity_level": ind.severity.name,
                 "weight": ind.weight,
-                "title": _INDICATOR_PT.get(ind.indicator_type.value, {}).get(
-                    "title", ind.description
-                ),
-                "explanation": _INDICATOR_PT.get(ind.indicator_type.value, {}).get("explain", ""),
+                "title": INDICATOR_PT.get(ind.indicator_type.value, (ind.description, ""))[0],
+                "explanation": INDICATOR_PT.get(ind.indicator_type.value, ("", ""))[1],
                 "proof": _format_proof(ind),
             }
             for ind in indicators

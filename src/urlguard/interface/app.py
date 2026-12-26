@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import contextlib
+import time
 from pathlib import Path
 
 import webview
@@ -41,6 +43,23 @@ def _build_providers(
     if vt_key:
         providers.append(VirusTotalProvider(vt_key))
     return providers
+
+
+def _deny_permission(_sender: object, args: object) -> None:
+    with contextlib.suppress(Exception):
+        args.State = 2  # type: ignore[attr-defined]
+
+
+def _block_webview_permissions(win: webview.Window) -> None:
+    for _ in range(50):
+        try:
+            wv = win.gui.webview  # type: ignore[union-attr,attr-defined]
+            if wv and wv.CoreWebView2:
+                wv.CoreWebView2.PermissionRequested += _deny_permission
+                return
+        except Exception:
+            pass
+        time.sleep(0.1)
 
 
 def _patch_frameless() -> None:
@@ -105,7 +124,13 @@ def main() -> None:
     )
     if window is not None:
         bridge.set_window(window)
-    webview.start(func=_patch_frameless)
+
+    def _on_start() -> None:
+        _patch_frameless()
+        if window is not None:
+            _block_webview_permissions(window)
+
+    webview.start(func=_on_start)
 
 
 if __name__ == "__main__":

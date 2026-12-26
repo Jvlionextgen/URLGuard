@@ -358,6 +358,10 @@ body.unfocused header{opacity:.5}
     <div class="sc2"><div class="si"><span class="sl">VirusTotal</span><span class="sd">Chave de API para consultar o banco de ameaças do VirusTotal</span></div><input type="password" class="s-input" id="set-vt" placeholder="Cole sua chave API aqui..." autocomplete="off" spellcheck="false"></div>
   </div>
   <div class="sg">
+    <div class="sg-t">Privacidade</div>
+    <div class="sc2"><div class="sr"><div class="si"><span class="sl">Detectar links copiados</span><span class="sd">Quando você abre ou volta ao URLGuard, ele verifica se há um link copiado e oferece para analisar. O conteúdo não é salvo nem enviado.</span></div><div class="tog on" data-key="clipboard" role="switch" aria-checked="true" aria-label="Detectar links copiados" tabindex="0"></div></div></div>
+  </div>
+  <div class="sg">
     <div class="sg-t">Aparência</div>
     <div class="sc2"><div class="sr"><div class="si"><span class="sl">Efeito de luz</span><span class="sd">Brilho que segue o cursor pela interface</span></div><div class="tog on" data-key="light" role="switch" aria-checked="true" aria-label="Efeito de luz" tabindex="0"></div></div></div>
     <div class="sc2"><div class="sr"><div class="si"><span class="sl">Animação de digitação</span><span class="sd">Texto animado no campo de URL quando vazio</span></div><div class="tog on" data-key="typing" role="switch" aria-checked="true" aria-label="Animação de digitação" tabindex="0"></div></div></div>
@@ -492,16 +496,16 @@ btnAnalyze.addEventListener('click',()=>{
 });
 urlInput.addEventListener('keydown',e=>{if(e.key==='Enter')btnAnalyze.click()});
 document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key==='v'){const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))return;if(!$('#scanner').classList.contains('active'))return;urlInput.focus()}});
-$('#btn-paste').addEventListener('click',async()=>{try{const t=await navigator.clipboard.readText();if(t){urlInput.value=t;urlInput.dispatchEvent(new Event('input'));urlInput.focus()}}catch{}});
+$('#btn-paste').addEventListener('click',async()=>{try{const t=await api.read_clipboard();if(t){urlInput.value=t;urlInput.dispatchEvent(new Event('input'));urlInput.focus()}}catch{}});
 
 function showBanner(msg,type){banner.className='banner vis '+type;banner.textContent=msg}
 function hideBanner(){banner.className='banner';banner.textContent=''}
 
-let clipUrl='';
+let clipUrl='',clipDetect=true;
 async function checkClipboard(){
-  if(isAnalyzing)return;
+  if(isAnalyzing||!clipDetect||!api)return;
   try{
-    const t=await navigator.clipboard.readText();
+    const t=await api.read_clipboard();
     if(t&&/^https?:\/\/.+/i.test(t.trim())&&t.trim()!==urlInput.value.trim()){
       clipUrl=t.trim();$('#clip-url').textContent=clipUrl;$('#clip-row').classList.add('vis');
     }else{$('#clip-row').classList.remove('vis')}
@@ -721,7 +725,7 @@ $('#btn-clear').addEventListener('click',async()=>{
 $('#btn-save').addEventListener('click',async()=>{
   if(!api)return;
   const cur=await api.get_settings();
-  await api.save_settings({gsb_api_key:$('#set-gsb').value.trim(),vt_api_key:$('#set-vt').value.trim(),language:cur.language||'pt-br'});
+  await api.save_settings({gsb_api_key:$('#set-gsb').value.trim(),vt_api_key:$('#set-vt').value.trim(),language:cur.language||'pt-br',clipboard_detect:clipDetect});
   const msg=$('#save-msg');msg.classList.add('vis');setTimeout(()=>msg.classList.remove('vis'),2000);
 });
 
@@ -729,6 +733,7 @@ $$('.tog').forEach(t=>{
   function toggle(){t.classList.toggle('on');const on=t.classList.contains('on');t.setAttribute('aria-checked',on);
     if(t.dataset.key==='light'){lightOn=on;light.style.opacity=on?'1':'0'}
     if(t.dataset.key==='typing'){typingOn=on;if(!on){typeOverlay.style.display='none';clearTimeout(typeTimer);urlInput.classList.add('show-ph')}else{urlInput.classList.remove('show-ph');if(!urlInput.value){typeReset();typeTimer=setTimeout(typeStep,200)}}}
+    if(t.dataset.key==='clipboard'){clipDetect=on;if(!on)$('#clip-row').classList.remove('vis')}
   }
   t.addEventListener('click',toggle);
   t.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();toggle()}});
@@ -751,6 +756,9 @@ async function init(){
   const settings=await api.get_settings();
   if(settings.gsb_api_key)$('#set-gsb').value=settings.gsb_api_key;
   if(settings.vt_api_key)$('#set-vt').value=settings.vt_api_key;
+  clipDetect=settings.clipboard_detect!==false;
+  const clipTog=document.querySelector('.tog[data-key="clipboard"]');
+  if(clipTog){if(!clipDetect){clipTog.classList.remove('on');clipTog.setAttribute('aria-checked','false')}}
   const ver=await api.get_version();
   $('#about-ver').textContent='Versão '+ver;
   await refreshData();calcMaxRows();
