@@ -12,45 +12,13 @@ Cybersecurity tool that analyzes URLs and identifies phishing indicators and sus
 
 ## Commands
 
-```bash
-# Setup
-python -m venv .venv
-.venv/Scripts/activate       # Windows
-pip install -e ".[dev]"
-
-# Test
-pytest                       # all tests
-pytest tests/unit            # domain tests only (fast, no I/O)
-pytest tests/integration     # infra tests (may hit network)
-pytest --cov=src/urlguard    # with coverage
-
-# Lint & type check
-ruff check src/ tests/
-ruff format src/ tests/
-mypy src/
-```
+Setup: `pip install -e ".[gui,dev]"` (desktop) or `pip install -e ".[dev]"` (CI, no GUI). Tests: `pytest tests/unit` (fast) or `pytest` (all). Lint: `ruff check src/ tests/` + `ruff format src/ tests/` + `mypy src/`.
 
 ## Architecture
 
-DDD (Domain-Driven Design) with four layers. See `docs/project/architecture.md`.
+DDD with four layers: `domain/ → application/ → infrastructure/ → interface/`. Dependency rule: each layer depends only inward.
 
-```
-src/urlguard/
-├── domain/           — entities, value objects, repository interfaces, domain services
-├── application/      — use cases (orchestration, no business logic)
-├── infrastructure/   — HTTP client, storage, external APIs
-└── interface/        — PySide6 desktop GUI
-```
-
-### Dependency rules
-
-```
-interface → application → domain
-                ↑
-infrastructure ─┘
-```
-
-Full rules: `docs/project/architecture.md`.
+Full reference: `docs/project/architecture.md`.
 
 ## Conventions and code review
 
