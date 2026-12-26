@@ -260,8 +260,4 @@ This project does not accept contributions related to phishing kit generation, c
 
 ## License
 
-This project does not have a license yet. Without a license, the default copyright applies: the code can be viewed but not reused, modified, or distributed. If you want to add a license, common choices for open-source projects are:
-
-- **MIT** - Permissive. Anyone can use, modify, and distribute with attribution. No warranty.
-- **Apache 2.0** - Like MIT but includes an explicit patent grant and requires stating changes.
-- **GPL 3.0** - Copyleft. Derivative works must also be open-source under GPL.
+This project is licensed under the [MIT License](LICENSE).
