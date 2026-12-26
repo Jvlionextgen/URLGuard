@@ -70,7 +70,7 @@ main{min-height:0;overflow:hidden;position:relative}
 .url-top{display:flex;align-items:center;height:66px;padding:0 11px 0 22px;gap:8px;position:relative}
 .url-icon{flex-shrink:0;opacity:.4}
 .url-top input{flex:1;height:100%;font-family:var(--m);font-size:14px;caret-color:var(--text);margin-left:12px;background:none;min-width:0}
-.url-top input::placeholder{color:transparent}
+.url-top input::placeholder{color:transparent}.url-top input.show-ph::placeholder{color:var(--text-s);opacity:.5}
 .url-top input:focus{outline:none}
 
 .type-overlay{position:absolute;left:52px;top:50%;transform:translateY(-50%);font-family:var(--m);font-size:14px;color:var(--text-s);pointer-events:none;display:flex;align-items:center;white-space:nowrap;overflow:hidden}
@@ -278,7 +278,7 @@ body.unfocused header{opacity:.5}
     <div class="url-top">
       <svg class="url-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
       <div class="type-overlay" id="type-overlay" aria-hidden="true"><span id="type-text"></span><span class="type-cursor"></span></div>
-      <input type="url" id="url-input" aria-label="URL para análise" autocomplete="off" spellcheck="false">
+      <input type="url" id="url-input" aria-label="URL para análise" autocomplete="off" spellcheck="false" placeholder="Cole um link aqui...">
       <button class="bp" id="btn-paste" aria-label="Colar">Colar <span class="kbd">Ctrl V</span></button>
       <button class="btn" id="btn-analyze">Analisar <span class="kbd" style="color:var(--btn-tx);border-color:rgba(0,0,0,.2)">Enter</span></button>
     </div>
@@ -491,7 +491,7 @@ btnAnalyze.addEventListener('click',()=>{
   startAnalysis();
 });
 urlInput.addEventListener('keydown',e=>{if(e.key==='Enter')btnAnalyze.click()});
-document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key==='v'){const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))return;urlInput.focus()}});
+document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key==='v'){const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))return;if(!$('#scanner').classList.contains('active'))return;urlInput.focus()}});
 $('#btn-paste').addEventListener('click',async()=>{try{const t=await navigator.clipboard.readText();if(t){urlInput.value=t;urlInput.dispatchEvent(new Event('input'));urlInput.focus()}}catch{}});
 
 function showBanner(msg,type){banner.className='banner vis '+type;banner.textContent=msg}
@@ -728,7 +728,7 @@ $('#btn-save').addEventListener('click',async()=>{
 $$('.tog').forEach(t=>{
   function toggle(){t.classList.toggle('on');const on=t.classList.contains('on');t.setAttribute('aria-checked',on);
     if(t.dataset.key==='light'){lightOn=on;light.style.opacity=on?'1':'0'}
-    if(t.dataset.key==='typing'){typingOn=on;if(!on){typeOverlay.style.display='none';clearTimeout(typeTimer)}else if(!urlInput.value){typeReset();typeTimer=setTimeout(typeStep,200)}}
+    if(t.dataset.key==='typing'){typingOn=on;if(!on){typeOverlay.style.display='none';clearTimeout(typeTimer);urlInput.classList.add('show-ph')}else{urlInput.classList.remove('show-ph');if(!urlInput.value){typeReset();typeTimer=setTimeout(typeStep,200)}}}
   }
   t.addEventListener('click',toggle);
   t.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();toggle()}});

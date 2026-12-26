@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 
 from urlguard.domain.value_objects import RiskScore, ThreatIndicator, URLComponents
 
-_SAFE_THRESHOLD = 25
+_SAFE_THRESHOLD = 29
 
 
 @dataclass

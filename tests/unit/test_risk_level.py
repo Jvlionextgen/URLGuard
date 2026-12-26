@@ -6,18 +6,18 @@ from urlguard.domain import IndicatorType, InvalidScoreError, RiskLevel
 class TestRiskLevel:
     def test_low_range(self) -> None:
         assert RiskLevel.from_score(0) == RiskLevel.LOW
-        assert RiskLevel.from_score(25) == RiskLevel.LOW
+        assert RiskLevel.from_score(29) == RiskLevel.LOW
 
     def test_medium_range(self) -> None:
-        assert RiskLevel.from_score(26) == RiskLevel.MEDIUM
-        assert RiskLevel.from_score(50) == RiskLevel.MEDIUM
+        assert RiskLevel.from_score(30) == RiskLevel.MEDIUM
+        assert RiskLevel.from_score(69) == RiskLevel.MEDIUM
 
     def test_high_range(self) -> None:
-        assert RiskLevel.from_score(51) == RiskLevel.HIGH
-        assert RiskLevel.from_score(80) == RiskLevel.HIGH
+        assert RiskLevel.from_score(70) == RiskLevel.HIGH
+        assert RiskLevel.from_score(89) == RiskLevel.HIGH
 
     def test_critical_range(self) -> None:
-        assert RiskLevel.from_score(81) == RiskLevel.CRITICAL
+        assert RiskLevel.from_score(90) == RiskLevel.CRITICAL
         assert RiskLevel.from_score(100) == RiskLevel.CRITICAL
 
     def test_zero_is_low(self) -> None:

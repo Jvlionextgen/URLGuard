@@ -221,8 +221,9 @@ def _check_punycode(url: URLComponents) -> list[ThreatIndicator]:
 def _check_excessive_subdomains(url: URLComponents) -> list[ThreatIndicator]:
     if url.is_ip_address:
         return []
-    parts = url.host.split(".")
-    subdomain_count = len(parts) - 2
+    rd = url.registered_domain
+    prefix = url.host[: -len(rd) - 1] if url.host.endswith(rd) and len(url.host) > len(rd) else ""
+    subdomain_count = len(prefix.split(".")) if prefix else 0
     if subdomain_count >= _SUBDOMAIN_THRESHOLD:
         return [
             ThreatIndicator(

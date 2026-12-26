@@ -20,7 +20,7 @@ Infrastructure   (storage, external threat APIs)
 
 ### Domain (src/urlguard/domain/)
 
-Pure business logic. Zero external dependencies — only Python stdlib.
+Pure business logic. Only Python stdlib, except `tldextract` for Public Suffix List lookups (required for correct domain parsing of multi-part TLDs like `.com.br`, `.co.uk`).
 
 - **Entities**: `AnalysisResult` — the aggregate root produced by analyzing a URL
 - **Value Objects**: `URLComponents` (scheme, host, path, query, fragment), `ThreatIndicator` (type, severity, description), `RiskScore` (0-100 with risk level)

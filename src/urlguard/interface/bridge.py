@@ -18,6 +18,7 @@ from urlguard.application import (
 )
 from urlguard.domain import (
     AnalysisResult,
+    RiskLevel,
     SettingsRepository,
     ThreatIndicator,
     URLGuardError,
@@ -136,7 +137,10 @@ class Bridge:
             if action not in ("maximize", "query"):
                 return False
             u = ctypes.windll.user32  # type: ignore[attr-defined]
-            z = bool(u.IsZoomed(h := u.GetForegroundWindow()))
+            h = u.FindWindowW(None, "URLGuard")
+            if not h:
+                return False
+            z = bool(u.IsZoomed(h))
             if action == "query":
                 return z
             u.ShowWindow(h, 9 if z else 3)
@@ -225,26 +229,22 @@ _INDICATOR_PT: dict[str, dict[str, str]] = {
 
 
 def _get_verdict(score: int, n_indicators: int) -> dict[str, str]:
-    if score <= 29:
+    level = RiskLevel.from_score(score)
+    if level == RiskLevel.LOW:
         if n_indicators == 0:
             return {"key": "safe", "phrase": "Nenhum sinal de phishing encontrado"}
         return {"key": "safe", "phrase": "Poucos sinais de risco"}
-    if score <= 69:
+    if level == RiskLevel.MEDIUM:
         return {"key": "suspicious", "phrase": "Confira antes de abrir"}
     return {"key": "dangerous", "phrase": "Não abra este link"}
 
 
 def _format_proof(ind: ThreatIndicator) -> str:
-    desc = ind.description
-    t = ind.indicator_type.value
-    if t == "entropy":
-        m = re.search(r"([\d.]+)\s*bits", desc)
-        if m:
-            return f"Entropia: {m.group(1).replace('.', ',')} bits"
-    if t == "suspicious_redirect":
-        m = re.search(r":\s*(\S+)\s*->\s*(\S+)", desc)
-        if m:
-            return f"Redireciona de {m.group(1)} para {m.group(2)}"
+    desc, t = ind.description, ind.indicator_type.value
+    if t == "entropy" and (m := re.search(r"([\d.]+)\s*bits", desc)):
+        return f"Entropia: {m.group(1).replace('.', ',')} bits"
+    if t == "suspicious_redirect" and (m := re.search(r":\s*(\S+)\s*->\s*(\S+)", desc)):
+        return f"Redireciona de {m.group(1)} para {m.group(2)}"
     m = re.search(r"(\d+)", desc)
     if m and t == "path_depth":
         return f"Profundidade: {m.group(1)} níveis"
