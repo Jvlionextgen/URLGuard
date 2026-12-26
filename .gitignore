@@ -7,6 +7,7 @@ dist/
 build/
 *.egg
 *.spec
+!URLGuard.spec
 
 # Virtual environments
 .venv/

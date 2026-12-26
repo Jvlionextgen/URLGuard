@@ -1,6 +1,6 @@
 [Setup]
 AppName=URLGuard
-AppVersion=1.0.0
+AppVersion={#AppVer}
 AppPublisher=URLGuard
 AppPublisherURL=https://github.com/Jvlionextgen/URLGuard
 DefaultDirName={autopf}\URLGuard

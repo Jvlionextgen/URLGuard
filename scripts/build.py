@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -9,6 +10,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SPEC = ROOT / "URLGuard.spec"
 ISS = ROOT / "installer" / "urlguard.iss"
+
+
+def _get_version() -> str:
+    for line in (ROOT / "pyproject.toml").read_text().splitlines():
+        if line.startswith("version"):
+            return line.split('"')[1]
+    return "0.0.0"
 
 
 def _run(cmd: list[str], label: str) -> None:
@@ -19,6 +27,20 @@ def _run(cmd: list[str], label: str) -> None:
     if result.returncode != 0:
         print(f"\nERROR: {label} failed (exit {result.returncode})")
         sys.exit(result.returncode)
+
+
+def _find_iscc() -> Path | None:
+    on_path = shutil.which("ISCC")
+    if on_path:
+        return Path(on_path)
+    candidates = [
+        Path(r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe"),
+        Path(r"C:\Program Files\Inno Setup 6\ISCC.exe"),
+    ]
+    for p in candidates:
+        if p.exists():
+            return p
+    return None
 
 
 def main() -> None:
@@ -40,21 +62,16 @@ def main() -> None:
             print("\nWARN: Inno Setup not found. Skipping installer build.")
             print("Install from: https://jrsoftware.org/isdl.php")
             return
-        _run([str(iscc), str(ISS)], "Building installer with Inno Setup")
+        version = _get_version()
+        _run(
+            [str(iscc), f"/DAppVer={version}", str(ISS)],
+            "Building installer with Inno Setup",
+        )
         setup = ROOT / "dist" / "URLGuard-Setup.exe"
         if setup.exists():
             print(f"\nInstaller built: {setup} ({setup.stat().st_size / 1024 / 1024:.1f} MB)")
-
-
-def _find_iscc() -> Path | None:
-    candidates = [
-        Path(r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe"),
-        Path(r"C:\Program Files\Inno Setup 6\ISCC.exe"),
-    ]
-    for p in candidates:
-        if p.exists():
-            return p
-    return None
+        else:
+            print(f"\nWARN: Installer not found at {setup}")
 
 
 if __name__ == "__main__":
