@@ -45,3 +45,7 @@ warn_unused_configs = true
 [[tool.mypy.overrides]]
 module = ["webview", "webview.*", "httpx", "httpx.*"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["urlguard.interface.app", "urlguard.interface.bridge"]
+warn_unused_ignores = false

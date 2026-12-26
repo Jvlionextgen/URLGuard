@@ -135,7 +135,7 @@ class Bridge:
                 return True
             if action not in ("maximize", "query"):
                 return False
-            u = ctypes.windll.user32
+            u = ctypes.windll.user32  # type: ignore[attr-defined]
             z = bool(u.IsZoomed(h := u.GetForegroundWindow()))
             if action == "query":
                 return z

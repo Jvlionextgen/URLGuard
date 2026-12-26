@@ -47,18 +47,20 @@ def _patch_frameless() -> None:
     try:
         import ctypes
 
-        hwnd = ctypes.windll.user32.FindWindowW(None, "URLGuard")
+        u32 = ctypes.windll.user32  # type: ignore[attr-defined]
+        hwnd = u32.FindWindowW(None, "URLGuard")
         if not hwnd:
             return
-        style = ctypes.windll.user32.GetWindowLongW(hwnd, -16)
+        style = u32.GetWindowLongW(hwnd, -16)
         ws_thickframe = 0x00040000
         style |= ws_thickframe
-        ctypes.windll.user32.SetWindowLongW(hwnd, -16, style)
-        ctypes.windll.user32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, 0x0027)
+        u32.SetWindowLongW(hwnd, -16, style)
+        u32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, 0x0027)
         dark = 0x000A0909
         ref = ctypes.byref(ctypes.c_int(dark))
-        ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 34, ref, 4)
-        ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 35, ref, 4)
+        dwm = ctypes.windll.dwmapi  # type: ignore[attr-defined]
+        dwm.DwmSetWindowAttribute(hwnd, 34, ref, 4)
+        dwm.DwmSetWindowAttribute(hwnd, 35, ref, 4)
     except Exception:
         pass
 
