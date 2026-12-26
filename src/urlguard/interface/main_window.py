@@ -23,6 +23,7 @@ from urlguard.application import (
     GetAnalysisHistory,
 )
 from urlguard.domain import AnalysisResult, RiskLevel, SettingsRepository, URLGuardError
+from urlguard.infrastructure import is_online
 from urlguard.interface.page_builders import (
     build_history_page,
     build_scan_page,
@@ -52,9 +53,11 @@ class _AnalysisWorker(QThread):
         super().__init__()
         self._use_case = use_case
         self._raw_url = raw_url
+        self.was_online = True
 
     def run(self) -> None:
         try:
+            self.was_online = is_online()
             result = self._use_case.execute(self._raw_url)
             self.finished.emit(result)
         except URLGuardError as e:
@@ -154,6 +157,10 @@ class MainWindow(QMainWindow):
             return
         self._last_result = result
         self._detailed_mode = False
+        if self._worker and not self._worker.was_online:
+            w = QLabel("Offline — network checks were skipped")
+            w.setStyleSheet(f"color: {Colors.WARNING}; padding: 10px;")
+            self._scan.result_area.addWidget(w)
         self._show_result_card()
         self._refresh_recent()
         self._scan.url_input.clear()
