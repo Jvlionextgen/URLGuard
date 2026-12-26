@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ssl
+from collections.abc import Callable
 from urllib.parse import urlparse
 
 import httpx
@@ -11,6 +12,7 @@ from urlguard.domain import (
     ThreatIndicator,
     URLComponents,
 )
+from urlguard.infrastructure.connectivity import is_online
 
 _MAX_REDIRECTS = 10
 _REDIRECT_THRESHOLD = 3
@@ -18,7 +20,12 @@ _TIMEOUT = 10.0
 
 
 class HttpNetworkChecker:
+    def __init__(self, online: Callable[[], bool] = is_online) -> None:
+        self._online = online
+
     def check(self, url: URLComponents) -> list[ThreatIndicator]:
+        if not self._online():
+            return []
         indicators: list[ThreatIndicator] = []
         indicators.extend(self._check_ssl(url))
         indicators.extend(self._check_redirects(url))

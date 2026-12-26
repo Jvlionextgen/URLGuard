@@ -40,6 +40,15 @@ class TestHttpNetworkCheckerRedirects:
         assert len(redirect_types) == 0
 
 
+class TestHttpNetworkCheckerOffline:
+    def test_skips_network_checks_when_offline(self) -> None:
+        checker = HttpNetworkChecker(online=lambda: False)
+        url = URLComponents.from_string("https://www.google.com")
+        indicators = checker.check(url)
+
+        assert indicators == []
+
+
 class TestHttpNetworkCheckerIntegration:
     def test_returns_list_of_indicators(self) -> None:
         checker = HttpNetworkChecker()
