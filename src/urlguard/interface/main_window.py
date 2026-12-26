@@ -89,10 +89,8 @@ class MainWindow(QMainWindow):
         self._worker: _AnalysisWorker | None = None
         self._last_result: AnalysisResult | None = None
         self._detailed_mode = False
-
         self.setWindowTitle("URLGuard")
         self.setMinimumSize(960, 640)
-
         central = QWidget()
         central.setObjectName("central")
         self.setCentralWidget(central)
@@ -116,6 +114,7 @@ class MainWindow(QMainWindow):
         )
         self._gsb_key_input = settings_refs.gsb_key_input
         self._vt_key_input = settings_refs.vt_key_input
+        self._detailed_check = settings_refs.detailed_check
         self._settings_status = settings_refs.status_label
         self._lang_combo = settings_refs.language_combo
         self._stack.addWidget(settings_page)
@@ -199,6 +198,8 @@ class MainWindow(QMainWindow):
         vt = self._settings_repo.get("vt_api_key") or ""
         self._gsb_key_input.setText(gsb)
         self._vt_key_input.setText(vt)
+        self._detailed_mode = self._settings_repo.get("default_detailed") == "true"
+        self._detailed_check.setChecked(self._detailed_mode)
         self._lang_combo.setCurrentIndex(max(0, self._lang_combo.findData(get_language())))
 
     def _on_save_settings(self) -> None:
@@ -209,9 +210,13 @@ class MainWindow(QMainWindow):
             for key, field in keys.items():
                 val = field.text().strip()
                 self._settings_repo.set(key, val) if val else self._settings_repo.delete(key)
-            lang = self._lang_combo.currentData()
-            if lang:
+            if self._detailed_check.isChecked():
+                self._settings_repo.set("default_detailed", "true")
+            else:
+                self._settings_repo.delete("default_detailed")
+            if lang := self._lang_combo.currentData():
                 self._settings_repo.set("language", lang)
+        self._detailed_mode = self._detailed_check.isChecked()
         self._settings_status.setText(tr("settings_saved"))
 
     def _on_clear_history(self) -> None:
@@ -275,11 +280,8 @@ class MainWindow(QMainWindow):
             return
         for result in reversed(history):
             ts = result.analyzed_at
-
-            def on_delete(_checked: bool = False, t: object = ts) -> None:
-                self._on_delete_entry(t)
-
-            self._history_layout.addWidget(build_history_row(result, on_delete=on_delete))
+            cb = lambda _c=False, t=ts: self._on_delete_entry(t)  # noqa: E731
+            self._history_layout.addWidget(build_history_row(result, on_delete=cb))
 
     def _on_delete_entry(self, analyzed_at: object) -> None:
         from datetime import datetime as _dt

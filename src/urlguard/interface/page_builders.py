@@ -6,6 +6,7 @@ from typing import NamedTuple
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QFrame,
     QHBoxLayout,
@@ -42,6 +43,7 @@ class SettingsPageRefs(NamedTuple):
     vt_key_input: QLineEdit
     save_btn: QPushButton
     status_label: QLabel
+    detailed_check: QCheckBox
     language_combo: QComboBox
 
 
@@ -247,10 +249,6 @@ def build_settings_page(
     title = QLabel(tr("settings_title"))
     title.setFont(QFont("Segoe UI", 20, QFont.Weight.Bold))
     layout.addWidget(title)
-    sub = QLabel(tr("settings_subtitle"))
-    sub.setStyleSheet(f"color: {Colors.TEXT_SECONDARY};")
-    layout.addWidget(sub)
-
     lang_lbl = QLabel(tr("settings_language"))
     lang_lbl.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
     layout.addWidget(lang_lbl)
@@ -259,6 +257,8 @@ def build_settings_page(
     lang_combo.addItem("English", "en")
     lang_combo.setMinimumHeight(40)
     layout.addWidget(lang_combo)
+    detailed_cb = QCheckBox(tr("settings_detailed"))
+    layout.addWidget(detailed_cb)
 
     card = QFrame()
     card.setObjectName("settings_card")
@@ -295,5 +295,6 @@ def build_settings_page(
         vt_key_input=vt_input,
         save_btn=save_btn,
         status_label=status_label,
+        detailed_check=detailed_cb,
         language_combo=lang_combo,
     )
