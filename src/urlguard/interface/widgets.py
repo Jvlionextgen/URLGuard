@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 )
 
 from urlguard.domain import AnalysisResult, RiskLevel, ThreatIndicator
+from urlguard.interface.i18n import tr
 from urlguard.interface.theme import RISK_BG, RISK_COLORS, Colors
 
 
@@ -68,7 +69,7 @@ class ScoreGauge(QWidget):
         painter.drawText(
             label_rect,
             Qt.AlignmentFlag.AlignHCenter,
-            self._risk_level.label_en.upper(),
+            tr(f"risk_{self._risk_level.name.lower()}").upper(),
         )
         painter.end()
 
@@ -124,14 +125,6 @@ def build_indicator_row(indicator: ThreatIndicator) -> QFrame:
     return row
 
 
-_SIMPLE_MESSAGES: dict[RiskLevel, str] = {
-    RiskLevel.LOW: "This URL appears safe. No significant threats were found.",
-    RiskLevel.MEDIUM: "This URL has some suspicious characteristics. Be cautious.",
-    RiskLevel.HIGH: "This URL shows signs of danger. Avoid entering personal data.",
-    RiskLevel.CRITICAL: "This URL is very dangerous. Do not interact with it.",
-}
-
-
 def build_result_card(
     result: AnalysisResult,
     detailed: bool = True,
@@ -177,9 +170,15 @@ def build_result_card(
 
     if detailed:
         n = result.indicator_count
-        txt = f"{n} threat{'s' if n != 1 else ''} detected" if n else "No threats detected"
+        txt = (
+            tr("no_threats")
+            if not n
+            else tr("threats_one")
+            if n == 1
+            else tr("threats_many").format(n=n)
+        )
     else:
-        txt = _SIMPLE_MESSAGES[level]
+        txt = tr(f"result_{level.name.lower()}")
     summary = QLabel(txt)
     summary.setWordWrap(True)
     summary.setStyleSheet(f"color: {color}; font-weight: bold;")
@@ -189,7 +188,7 @@ def build_result_card(
     card_layout.addLayout(top)
 
     if on_toggle is not None:
-        toggle_btn = QPushButton("Show Details" if not detailed else "Show Summary")
+        toggle_btn = QPushButton(tr("show_details") if not detailed else tr("show_summary"))
         toggle_btn.setObjectName("action_btn")
         toggle_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         toggle_btn.setMinimumHeight(32)
@@ -201,7 +200,7 @@ def build_result_card(
         sep.setFixedHeight(1)
         sep.setStyleSheet(f"background-color: {Colors.BORDER_MUTED};")
         card_layout.addWidget(sep)
-        ind_header = QLabel(f"Threat Indicators ({result.indicator_count})")
+        ind_header = QLabel(tr("indicators_header").format(n=result.indicator_count))
         ind_header.setFont(QFont("Segoe UI", 12, QFont.Weight.Bold))
         ind_header.setStyleSheet(f"color: {Colors.TEXT_SECONDARY};")
         card_layout.addWidget(ind_header)
@@ -244,14 +243,13 @@ def build_history_row(
     info.addWidget(url_label)
 
     ic = result.indicator_count
-    meta = QLabel(
-        f"{ic} indicator{'s' if ic != 1 else ''} \u00b7 {result.analyzed_at.strftime('%H:%M')}"
-    )
+    ind = tr("indicator_one") if ic == 1 else tr("indicators_many").format(n=ic)
+    meta = QLabel(f"{ind} · {result.analyzed_at.strftime('%H:%M')}")
     meta.setStyleSheet(f"color: {Colors.TEXT_MUTED}; font-size: 11px;")
     info.addWidget(meta)
     layout.addLayout(info, 1)
 
-    pill = QLabel(level.label_en.upper())
+    pill = QLabel(tr(f"risk_{level.name.lower()}").upper())
     pill.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
     pill.setAlignment(Qt.AlignmentFlag.AlignCenter)
     pill.setFixedHeight(26)
@@ -277,7 +275,7 @@ def build_history_row(
 
 
 def build_loading_label() -> QLabel:
-    label = QLabel("Analyzing URL \u2014 checking indicators...")
+    label = QLabel(tr("loading"))
     label.setObjectName("loading_indicator")
     label.setAlignment(Qt.AlignmentFlag.AlignCenter)
     label.setStyleSheet(
@@ -289,7 +287,7 @@ def build_loading_label() -> QLabel:
 
 
 def build_error_label(message: str) -> QLabel:
-    label = QLabel(f"Error: {message}")
+    label = QLabel(tr("error_prefix").format(msg=message))
     label.setAlignment(Qt.AlignmentFlag.AlignCenter)
     label.setStyleSheet(
         f"color: {Colors.DANGER}; background-color: {Colors.ERROR_BG};"

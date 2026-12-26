@@ -21,6 +21,7 @@ from urlguard.infrastructure import (
     JsonFileSettingsRepository,
     VirusTotalProvider,
 )
+from urlguard.interface.i18n import set_language
 from urlguard.interface.main_window import MainWindow
 from urlguard.interface.theme import build_stylesheet
 
@@ -55,6 +56,7 @@ def main() -> None:
     base = _data_dir()
     repository = JsonFileAnalysisRepository(base / "history.json")
     settings = JsonFileSettingsRepository(base / "settings.json")
+    set_language(settings.get("language") or "pt-br")
     network_checker = HttpNetworkChecker()
     providers = _build_providers(settings)
 
