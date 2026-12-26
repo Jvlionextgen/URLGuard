@@ -78,6 +78,7 @@ def main() -> None:
         width=1200,
         height=760,
         min_size=(800, 600),
+        background_color="#09090A",
     )
     if window is not None:
         bridge.set_window(window)
