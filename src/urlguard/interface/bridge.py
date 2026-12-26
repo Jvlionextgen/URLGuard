@@ -116,10 +116,8 @@ class Bridge:
         return is_online()
 
     def check_update(self) -> dict[str, str] | None:
-        result = check_for_update()
-        if result:
-            return {"version": result[0], "url": result[1]}
-        return None
+        r = check_for_update()
+        return {"version": r[0], "url": r[1]} if r else None
 
     def get_version(self) -> str:
         try:
@@ -128,6 +126,20 @@ class Bridge:
             return version("urlguard")
         except Exception:
             return "0.1.0"
+
+    def win_action(self, action: str) -> bool:
+        import ctypes
+
+        if action in ("minimize", "close") and self._window:
+            getattr(self._window, {"minimize": "minimize", "close": "destroy"}[action])()
+            return True
+        u = ctypes.windll.user32
+        h = u.GetForegroundWindow()
+        z = bool(u.IsZoomed(h))
+        if action == "query":
+            return z
+        u.ShowWindow(h, 9 if z else 3)
+        return not z
 
 
 def html_path() -> Path:
@@ -226,18 +238,17 @@ def _format_proof(ind: ThreatIndicator) -> str:
         m = re.search(r"([\d.]+)\s*bits", desc)
         if m:
             return f"Entropia: {m.group(1).replace('.', ',')} bits"
-    elif t == "path_depth":
-        m = re.search(r"(\d+)", desc)
+    if t == "suspicious_redirect":
+        m = re.search(r":\s*(\S+)\s*→\s*(\S+)", desc)
         if m:
-            return f"Profundidade: {m.group(1)} níveis"
-    elif t == "redirect_chain":
-        m = re.search(r"(\d+)", desc)
-        if m:
-            return f"{m.group(1)} redirecionamentos"
-    elif t == "excessive_subdomains":
-        m = re.search(r"(\d+)", desc)
-        if m:
-            return f"{m.group(1)} subdomínios"
+            return f"Redireciona de {m.group(1)} para {m.group(2)}"
+    m = re.search(r"(\d+)", desc)
+    if m and t == "path_depth":
+        return f"Profundidade: {m.group(1)} níveis"
+    if m and t == "redirect_chain":
+        return f"{m.group(1)} redirecionamentos"
+    if m and t == "excessive_subdomains":
+        return f"{m.group(1)} subdomínios"
     return desc
 
 
