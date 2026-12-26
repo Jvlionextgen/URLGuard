@@ -23,6 +23,7 @@ from urlguard.application import (
     GetAnalysisHistory,
 )
 from urlguard.domain import AnalysisResult, RiskLevel, SettingsRepository, URLGuardError
+from urlguard.infrastructure import is_online
 from urlguard.interface.i18n import get_language, tr
 from urlguard.interface.page_builders import (
     build_history_page,
@@ -53,9 +54,11 @@ class _AnalysisWorker(QThread):
         super().__init__()
         self._use_case = use_case
         self._raw_url = raw_url
+        self.was_online = True
 
     def run(self) -> None:
         try:
+            self.was_online = is_online()
             result = self._use_case.execute(self._raw_url)
             self.finished.emit(result)
         except URLGuardError as e:
@@ -93,25 +96,21 @@ class MainWindow(QMainWindow):
         central = QWidget()
         central.setObjectName("central")
         self.setCentralWidget(central)
-
         root = QHBoxLayout(central)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
-
         sidebar, self._nav_buttons = build_sidebar(self._navigate)
         root.addWidget(sidebar)
 
         scan_page, self._scan = build_scan_page(self._on_analyze)
         self._stack = QStackedWidget()
         self._stack.addWidget(scan_page)
-
         history_page, history_refs = build_history_page(
             on_export=self._on_export_csv,
             on_clear=self._on_clear_history,
         )
         self._history_layout = history_refs.history_layout
         self._stack.addWidget(history_page)
-
         settings_page, settings_refs = build_settings_page(
             on_save=self._on_save_settings,
         )
@@ -143,7 +142,7 @@ class MainWindow(QMainWindow):
         raw_url = self._scan.url_input.text().strip()
         if not raw_url:
             return
-        self._clear_result()
+        self._clear_layout(self._scan.result_area)
         self._set_loading(True)
         self._worker = _AnalysisWorker(self._use_case, raw_url)
         self._worker.finished.connect(self._on_analysis_done)
@@ -156,12 +155,16 @@ class MainWindow(QMainWindow):
             return
         self._last_result = result
         self._detailed_mode = False
+        if self._worker and not self._worker.was_online:
+            w = QLabel(tr("offline_warning"))
+            w.setStyleSheet(f"color: {Colors.WARNING}; padding: 10px;")
+            self._scan.result_area.addWidget(w)
         self._show_result_card()
         self._refresh_recent()
         self._scan.url_input.clear()
 
     def _show_result_card(self) -> None:
-        self._clear_result()
+        self._clear_layout(self._scan.result_area)
         if self._last_result is None:
             return
         card = build_result_card(
@@ -187,10 +190,7 @@ class MainWindow(QMainWindow):
             self._scan.result_area.addWidget(build_loading_label())
         else:
             self._scan.analyze_btn.setText(tr("scan_button"))
-            self._clear_result()
-
-    def _clear_result(self) -> None:
-        self._clear_layout(self._scan.result_area)
+            self._clear_layout(self._scan.result_area)
 
     def _load_settings(self) -> None:
         if self._settings_repo is None:
@@ -220,7 +220,6 @@ class MainWindow(QMainWindow):
             tr("clear_title"),
             tr("clear_message"),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
         )
         if reply != QMessageBox.StandardButton.Yes:
             return

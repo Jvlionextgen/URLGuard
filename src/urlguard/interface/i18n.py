@@ -56,6 +56,7 @@ _PT_BR: dict[str, str] = {
     "settings_save": "Salvar Configurações",
     "settings_saved": "Configurações salvas!",
     "settings_language": "Idioma",
+    "offline_warning": "Offline — verificações de rede foram ignoradas",
     "loading": "Analisando URL — verificando indicadores...",
     "error_prefix": "Erro: {msg}",
 }
@@ -114,6 +115,7 @@ _EN: dict[str, str] = {
     "settings_save": "Save Settings",
     "settings_saved": "Settings saved!",
     "settings_language": "Language",
+    "offline_warning": "Offline — network checks were skipped",
     "loading": "Analyzing URL — checking indicators...",
     "error_prefix": "Error: {msg}",
 }
