@@ -207,37 +207,6 @@ def _format_proof(ind: ThreatIndicator) -> str:
     return desc
 
 
-def _get_verdict(score: int, n_indicators: int) -> dict[str, str]:
-    if score <= 29:
-        if n_indicators == 0:
-            return {"key": "safe", "phrase": "Nenhum sinal de phishing encontrado"}
-        return {"key": "safe", "phrase": "Poucos sinais de risco"}
-    if score <= 69:
-        return {"key": "suspicious", "phrase": "Confira antes de abrir"}
-    return {"key": "dangerous", "phrase": "Não abra este link"}
-
-
-def _format_proof(ind: ThreatIndicator) -> str:
-    desc = ind.description
-    t = ind.indicator_type.value
-    if t == "entropy":
-        m = re.search(r"([\d.]+)\s*bits", desc)
-        if m:
-            return f"Entropia: {m.group(1).replace('.', ',')} bits"
-    if t == "suspicious_redirect":
-        m = re.search(r":\s*(\S+)\s*->\s*(\S+)", desc)
-        if m:
-            return f"Redireciona de {m.group(1)} para {m.group(2)}"
-    m = re.search(r"(\d+)", desc)
-    if m and t == "path_depth":
-        return f"Profundidade: {m.group(1)} níveis"
-    if m and t == "redirect_chain":
-        return f"{m.group(1)} redirecionamentos"
-    if m and t == "excessive_subdomains":
-        return f"{m.group(1)} subdomínios"
-    return desc
-
-
 def _serialize(result: AnalysisResult) -> dict[str, Any]:
     score, indicators, url = result.score.value, result.indicators, result.url
     v = _get_verdict(score, len(indicators))
