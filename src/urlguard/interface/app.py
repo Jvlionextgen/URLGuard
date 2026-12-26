@@ -1,10 +1,8 @@
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
-from PySide6.QtCore import QStandardPaths, QThread, Signal
-from PySide6.QtWidgets import QApplication
+import webview
 
 from urlguard.application import (
     AnalyzeURL,
@@ -20,30 +18,16 @@ from urlguard.infrastructure import (
     JsonFileAnalysisRepository,
     JsonFileSettingsRepository,
     VirusTotalProvider,
-    check_for_update,
 )
+from urlguard.interface.bridge import Bridge, html_path
 from urlguard.interface.i18n import set_language
-from urlguard.interface.main_window import MainWindow
-from urlguard.interface.onboarding import OnboardingDialog
-from urlguard.interface.theme import build_stylesheet
-
-
-class _UpdateWorker(QThread):
-    update_available = Signal(str, str)
-
-    def run(self) -> None:
-        result = check_for_update()
-        if result:
-            self.update_available.emit(result[0], result[1])
 
 
 def _data_dir() -> Path:
-    loc = QStandardPaths.writableLocation(
-        QStandardPaths.StandardLocation.AppLocalDataLocation,
-    )
-    if not loc:
-        loc = str(Path.home() / ".urlguard")
-    return Path(loc)
+    base = Path.home() / "AppData" / "Local" / "URLGuard"
+    if not base.exists():
+        base.mkdir(parents=True, exist_ok=True)
+    return base
 
 
 def _build_providers(
@@ -60,24 +44,10 @@ def _build_providers(
 
 
 def main() -> None:
-    app = QApplication(sys.argv)
-    app.setApplicationName("URLGuard")
-    app.setStyleSheet(build_stylesheet())
-
     base = _data_dir()
     repository = JsonFileAnalysisRepository(base / "history.json")
     settings = JsonFileSettingsRepository(base / "settings.json")
     set_language(settings.get("language") or "pt-br")
-
-    if not settings.get("onboarding_complete"):
-        dialog = OnboardingDialog()
-        if dialog.exec():
-            gsb, vt = dialog.api_keys()
-            if gsb:
-                settings.set("gsb_api_key", gsb)
-            if vt:
-                settings.set("vt_api_key", vt)
-            settings.set("onboarding_complete", "true")
 
     network_checker = HttpNetworkChecker()
     providers = _build_providers(settings)
@@ -92,23 +62,26 @@ def main() -> None:
     delete_analysis = DeleteAnalysis(repository=repository)
     export_csv = ExportHistoryCSV(repository=repository)
 
-    window = MainWindow(
-        use_case=analyze,
-        history_use_case=history,
-        clear_history_use_case=clear_history,
-        delete_analysis_use_case=delete_analysis,
-        export_csv_use_case=export_csv,
-        settings_repository=settings,
+    bridge = Bridge(
+        analyze=analyze,
+        history=history,
+        clear=clear_history,
+        delete=delete_analysis,
+        export=export_csv,
+        settings=settings,
     )
-    window.show()
 
-    updater = _UpdateWorker(parent=window)
-    updater.update_available.connect(
-        lambda v, _u: window.statusBar().showMessage(f"Update v{v} available"),
+    window = webview.create_window(
+        "URLGuard",
+        str(html_path()),
+        js_api=bridge,
+        width=1200,
+        height=760,
+        min_size=(800, 600),
     )
-    updater.start()
-
-    sys.exit(app.exec())
+    if window is not None:
+        bridge.set_window(window)
+    webview.start()
 
 
 if __name__ == "__main__":
