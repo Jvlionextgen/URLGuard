@@ -43,6 +43,28 @@ def _build_providers(
     return providers
 
 
+def _patch_frameless() -> None:
+    try:
+        import ctypes
+
+        u32 = ctypes.windll.user32  # type: ignore[attr-defined]
+        hwnd = u32.FindWindowW(None, "URLGuard")
+        if not hwnd:
+            return
+        style = u32.GetWindowLongW(hwnd, -16)
+        ws_thickframe = 0x00040000
+        style |= ws_thickframe
+        u32.SetWindowLongW(hwnd, -16, style)
+        u32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, 0x0027)
+        dark = 0x000A0909
+        ref = ctypes.byref(ctypes.c_int(dark))
+        dwm = ctypes.windll.dwmapi  # type: ignore[attr-defined]
+        dwm.DwmSetWindowAttribute(hwnd, 34, ref, 4)
+        dwm.DwmSetWindowAttribute(hwnd, 35, ref, 4)
+    except Exception:
+        pass
+
+
 def main() -> None:
     base = _data_dir()
     repository = JsonFileAnalysisRepository(base / "history.json")
@@ -78,10 +100,12 @@ def main() -> None:
         width=1200,
         height=760,
         min_size=(800, 600),
+        background_color="#09090A",
+        frameless=True,
     )
     if window is not None:
         bridge.set_window(window)
-    webview.start()
+    webview.start(func=_patch_frameless)
 
 
 if __name__ == "__main__":

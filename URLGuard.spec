@@ -1,12 +1,19 @@
 # -*- mode: python ; coding: utf-8 -*-
+from PyInstaller.utils.hooks import collect_all
+
+datas = [('src/urlguard/interface/web', 'urlguard/interface/web')]
+binaries = []
+hiddenimports = ['webview']
+tmp_ret = collect_all('webview')
+datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 
 
 a = Analysis(
     ['src/urlguard/interface/app.py'],
     pathex=[],
-    binaries=[],
-    datas=[('src/urlguard', 'urlguard')],
-    hiddenimports=['webview', 'clr_loader', 'pythonnet'],
+    binaries=binaries,
+    datas=datas,
+    hiddenimports=hiddenimports,
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
