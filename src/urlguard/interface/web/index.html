@@ -60,12 +60,12 @@ main{min-height:0;overflow:hidden;position:relative}
 .screen{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity var(--base) var(--eo);overflow:hidden}
 .screen.active{opacity:1;pointer-events:auto}
 
-#scanner{padding:16px calc((100% - 840px)/2) 0}
-#scanner .sc-inner{width:840px;max-width:100%;display:flex;flex-direction:column;height:100%;min-height:0}
-.sc-title{font-size:40px;font-weight:500;letter-spacing:-.035em;line-height:46px;flex-shrink:0}
-.sc-sub{font-size:15px;color:var(--text-s);margin-bottom:16px;flex-shrink:0}
+#scanner{padding:32px calc((100% - 840px)/2) 0;display:flex;flex-direction:column;align-items:center}
+#scanner .sc-inner{width:840px;max-width:100%;display:flex;flex-direction:column;align-items:center;height:100%;min-height:0}
+.sc-title{font-size:40px;font-weight:500;letter-spacing:-.035em;line-height:46px;flex-shrink:0;text-align:center}
+.sc-sub{font-size:15px;color:var(--text-s);margin-top:8px;margin-bottom:24px;flex-shrink:0;text-align:center}
 
-.url-card{border-radius:var(--rc);background:var(--surface);border:1px solid var(--border);transition:border-color .3s ease;overflow:hidden;flex-shrink:0}
+.url-card{border-radius:var(--rc);background:var(--surface);border:1px solid var(--border);transition:border-color .3s ease;overflow:hidden;flex-shrink:0;width:100%}
 .url-card:focus-within{border-color:rgba(255,255,255,.4)}
 .url-top{display:flex;align-items:center;height:66px;padding:0 11px 0 22px;gap:8px;position:relative}
 .url-icon{flex-shrink:0;opacity:.4}
@@ -99,22 +99,22 @@ main{min-height:0;overflow:hidden;position:relative}
 @keyframes spin{to{transform:rotate(360deg)}}
 .spinner{width:12px;height:12px;border:2px solid rgba(255,255,255,.2);border-top-color:var(--text);border-radius:50%;animation:spin .8s linear infinite}
 
-.banner{display:none;align-items:center;gap:8px;padding:8px 16px;font-size:13px;border-radius:var(--rb);margin-top:8px;flex-shrink:0}
+.banner{display:none;align-items:center;gap:8px;padding:8px 16px;font-size:13px;border-radius:var(--rb);margin-top:8px;flex-shrink:0;width:100%}
 .banner.vis{display:flex}
 .banner.bw{background:rgba(227,192,127,.1);color:var(--warn)}
 .banner.be{background:rgba(242,139,132,.1);color:var(--danger)}
 
-.recent-h{display:flex;align-items:baseline;justify-content:space-between;margin-top:16px;margin-bottom:8px;flex-shrink:0}
+.recent-h{display:flex;align-items:baseline;justify-content:space-between;margin-top:16px;margin-bottom:8px;flex-shrink:0;width:100%}
 .recent-title{font-size:14px;font-weight:500}
 .recent-see{font-size:12px;color:var(--text-s);cursor:pointer;text-decoration:none}
 .recent-see:hover{color:var(--text);text-decoration:underline}
 .recent-legend{font-size:12px;color:var(--text-s)}
 .rcard{border-radius:var(--rc);background:var(--surface);border:1px solid var(--border);overflow:hidden}
-.sc-list{flex:1;min-height:0;overflow:hidden}
+.sc-list{flex:1;min-height:0;overflow:hidden;width:100%}
 .rrow{display:flex;align-items:center;padding:0 20px;height:56px;cursor:pointer;transition:background var(--fast) ease}
 .rrow:hover{background:var(--hover)}
 .rrow+.rrow{border-top:1px solid rgba(255,255,255,.05)}
-.vicon{flex-shrink:0;display:flex;align-items:center;gap:6px;min-width:66px;font-size:12px;font-weight:500}
+.vicon{flex-shrink:0;display:flex;align-items:center;gap:6px;min-width:112px;font-size:12px;font-weight:500}
 .vicon-s{color:var(--safe)}.vicon-w{color:var(--warn)}.vicon-d{color:var(--danger)}
 .rurl-col{flex:1;min-width:0;overflow:hidden;padding-right:8px}
 .rurl{display:flex;font-family:var(--m);font-size:13px;line-height:20px}
@@ -127,10 +127,7 @@ main{min-height:0;overflow:hidden;position:relative}
 .rdate{font-size:12px;color:var(--text-s);flex-shrink:0;min-width:80px;text-align:right}
 .empty-msg{padding:20px;text-align:center;font-size:13px;color:var(--text-s)}
 
-.sc-foot{display:flex;align-items:center;gap:24px;padding:16px 0;font-size:12px;color:var(--text-s);flex-shrink:0}
-.heatmap{display:flex;gap:2px;flex-shrink:0}
-.heatmap-col{display:flex;flex-direction:column;gap:2px}
-.heatmap-cell{width:6px;height:6px;border-radius:1px;background:rgba(255,255,255,.06)}
+.sc-foot{display:flex;align-items:center;justify-content:center;gap:32px;padding:0 0 24px;font-size:12px;color:var(--text-s);flex-shrink:0;width:100%}
 
 #result{padding:16px calc((100% - 1040px)/2)}
 #result .r-inner{width:1040px;max-width:100%;height:100%;display:grid;grid-template-rows:32px auto 1fr 44px;gap:12px;min-height:0}
@@ -237,7 +234,6 @@ body.compact .sc-title{font-size:28px;line-height:34px}
 body.compact .r-score{font-size:72px}
 body.compact .r-left,body.compact .r-right{padding:16px}
 body.compact .r-phrase{font-size:18px}
-body.tiny .heatmap{display:none}
 body.unfocused header{opacity:.5}
 
 @media(prefers-reduced-motion:reduce){
@@ -300,12 +296,11 @@ body.unfocused header{opacity:.5}
   </div>
   <div id="url-banner" class="banner"></div>
   <div class="recent-h" id="recent-h" style="display:none">
-    <span><span class="recent-title">Análises recentes</span> <span class="recent-legend">Risco de 0 a 100</span></span>
+    <span><span class="recent-title">Análises recentes</span> <span class="recent-legend" style="margin-left:12px">Risco de 0 a 100. Quanto maior, maior o risco.</span></span>
     <span class="recent-see" id="btn-see-all">Ver tudo</span>
   </div>
   <div class="sc-list" id="sc-list-wrap"><div class="rcard" id="recent-list" style="display:none"></div></div>
   <div class="sc-foot" id="sc-foot">
-    <div class="heatmap" id="heatmap"></div>
     <span id="stat-total">0 análises</span>
     <span id="stat-threats">0 ameaças</span>
     <span id="stat-safe">0% seguros</span>
@@ -694,32 +689,6 @@ function updateStats(items){
   $('#stat-total').textContent=n+' '+(n===1?'análise':'análises');
   $('#stat-threats').textContent=threats+' '+(threats===1?'ameaça':'ameaças');
   $('#stat-safe').textContent=n?Math.round((n-threats)/n*100)+'% seguros':'0% seguros';
-  buildHeatmap(items);
-}
-
-function buildHeatmap(items){
-  const hm=$('#heatmap');
-  const now=new Date();const year=now.getFullYear(),month=now.getMonth();
-  const daysInMonth=new Date(year,month+1,0).getDate();
-  const dateMap={};
-  items.forEach(d=>{
-    const dt=new Date(d.analyzed_at);
-    if(dt.getFullYear()===year&&dt.getMonth()===month){
-      const day=dt.getDate();if(!dateMap[day])dateMap[day]=[];dateMap[day].push(d.verdict);
-    }
-  });
-  let html='';
-  for(let day=1;day<=daysInMonth;day++){
-    const entries=dateMap[day]||[];
-    let col='<div class="heatmap-col">';
-    if(!entries.length){col+=`<div class="heatmap-cell"></div>`}
-    else{entries.slice(0,4).forEach(v=>{
-      const c=v==='safe'?'var(--text-s)':v==='suspicious'?'var(--warn)':'var(--danger)';
-      col+=`<div class="heatmap-cell" style="background:${c}"></div>`;
-    })}
-    col+='</div>';html+=col;
-  }
-  hm.innerHTML=html;
 }
 
 let activeFilter='all';
