@@ -59,7 +59,7 @@ class Bridge:
 
     def delete_entry(self, iso_timestamp: str) -> None:
         with contextlib.suppress(OSError, ValueError):
-            dt = datetime.fromisoformat(iso_timestamp).replace(tzinfo=UTC)
+            dt = datetime.fromisoformat(iso_timestamp).astimezone(UTC)
             self._delete.execute(dt)
 
     def clear_history(self) -> bool:
