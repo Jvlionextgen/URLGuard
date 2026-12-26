@@ -7,7 +7,7 @@ URLGuard is a cybersecurity tool that analyzes URLs and identifies phishing indi
 ## Layer model (DDD)
 
 ```
-Interface        (PySide6 GUI)
+Interface        (pywebview + HTML/CSS/JS)
      |
 Application      (Use cases: AnalyzeURL, GetAnalysisHistory)
      |
@@ -49,12 +49,10 @@ Implements `domain/` interfaces. All I/O lives here.
 
 Entry points that wire the layers together.
 
-- **app.py**: application entry point — creates `QApplication`, wires use case + repository, launches main window
-- **main_window.py**: `MainWindow` — PySide6 GUI orchestrating scan, history, and settings pages
-- **page_builders.py**: builder functions for sidebar, scan page, history page, settings page
-- **widgets.py**: reusable visual components — `ScoreGauge`, result cards, history rows, stat cards
-- **icons.py**: custom QPainter widgets for brand identity (shield logo)
-- **theme.py**: design system — color palette, risk color maps, global QSS stylesheet
+- **app.py**: application entry point — creates pywebview window, wires use cases + repositories, starts the event loop
+- **bridge.py**: `Bridge` class exposed via `window.pywebview.api` — translates JS calls to use case executions, serializes domain entities to JSON
+- **web/index.html**: GHOST UI — monochromatic HTML/CSS/JS interface with cursor-following light effect, glassmorphism cards, all 4 screens (Scanner, Result, History, Settings)
+- **i18n.py**: translation system for Portuguese/English support
 
 ## Dependency rules
 
@@ -67,8 +65,9 @@ Entry points that wire the layers together.
 
 ### Single URL analysis
 
-1. GUI receives URL string from user input
-2. GUI calls `AnalyzeURL` use case
+1. HTML frontend receives URL string from user input
+2. JS calls `window.pywebview.api.analyze(url)` which invokes `Bridge.analyze()`
+3. Bridge calls `AnalyzeURL` use case
 3. Use case parses URL into `URLComponents` value object
 4. Use case passes components to `PhishingAnalyzer` domain service
 5. Analyzer runs each technique, collects `ThreatIndicator` list
@@ -76,5 +75,6 @@ Entry points that wire the layers together.
 7. Analyzer builds `AnalysisResult` entity
 8. Use case runs `NetworkChecker` (if configured), merges network indicators and recalculates score
 9. Use case saves result to repository (if configured)
-9. GUI displays result card with score, risk level, and indicators
-10. GUI calls `GetAnalysisHistory` to refresh history panel
+10. Bridge serializes `AnalysisResult` to dict, returns to JS
+11. JS renders result screen with score, risk level, and indicators
+12. JS calls `window.pywebview.api.get_history()` to refresh recent analyses
