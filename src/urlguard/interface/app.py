@@ -56,6 +56,7 @@ def _block_webview_permissions(win: webview.Window) -> None:
             wv = win.gui.webview  # type: ignore[union-attr,attr-defined]
             if wv and wv.CoreWebView2:
                 wv.CoreWebView2.PermissionRequested += _deny_permission
+                wv.CoreWebView2.Settings.AreDefaultScriptDialogsEnabled = False
                 return
         except Exception:
             pass

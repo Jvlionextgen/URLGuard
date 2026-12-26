@@ -126,6 +126,29 @@ main{min-height:0;overflow:hidden;position:relative}
 .rscore{font-size:14px;font-weight:500;min-width:28px;text-align:right;flex-shrink:0}
 .rdate{font-size:12px;color:var(--text-s);flex-shrink:0;min-width:80px;text-align:right}
 .empty-msg{padding:20px;text-align:center;font-size:13px;color:var(--text-s)}
+.h-empty{display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:48px 0;text-align:center}
+.h-empty.vis{display:flex}
+.h-empty-t{font-size:15px;color:var(--text-s);font-weight:400}
+.h-empty-d{font-size:13px;color:var(--text-s);opacity:.7;margin-bottom:8px}
+.dlg-bg{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .16s ease}
+.dlg-bg.vis{opacity:1;pointer-events:auto}
+.dlg-bg.vis .dlg-box{transform:scale(1);opacity:1}
+.dlg-box{width:420px;max-width:calc(100% - 32px);padding:24px;background:#141415;border:1px solid rgba(255,255,255,.12);border-radius:16px;transform:scale(.98);opacity:0;transition:transform .16s var(--eo),opacity .16s ease}
+.dlg-title{font-size:18px;font-weight:500;color:var(--text);margin-bottom:8px}
+.dlg-body{font-size:14px;color:#B0B0B5;line-height:21px;margin-bottom:20px}
+.dlg-err{font-size:13px;color:var(--danger);margin-bottom:12px;display:none}
+.dlg-err.vis{display:block}
+.dlg-btns{display:flex;justify-content:flex-end;gap:8px}
+.dlg-btns button{height:40px;padding:0 20px;border-radius:12px;font-size:14px;font-weight:500}
+.dlg-cancel{border:1px solid var(--border);color:var(--text)}
+.dlg-cancel:hover{background:var(--hover)}
+.dlg-confirm{color:#1A0B0A}
+.dlg-confirm.destructive{background:#F28B84}
+.dlg-confirm.destructive:hover{background:#E07A74}
+.dlg-confirm:disabled,.dlg-cancel:disabled{opacity:.5;pointer-events:none}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:10px 24px;background:#1E1E20;border:1px solid var(--border);border-radius:var(--rp);font-size:13px;color:var(--text-s);opacity:0;transition:opacity .2s ease;pointer-events:none;z-index:101}
+.toast.vis{opacity:1}
+@media(prefers-reduced-motion:reduce){.dlg-bg,.dlg-box{transition:none}}
 
 .sc-foot{display:flex;align-items:center;justify-content:center;gap:32px;padding:0 0 24px;font-size:12px;color:var(--text-s);flex-shrink:0;width:100%}
 
@@ -193,7 +216,10 @@ main{min-height:0;overflow:hidden;position:relative}
 
 #history{overflow-y:auto;padding:16px calc((100% - 840px)/2)}
 #history .h-inner{width:840px;max-width:100%}
-.htitle{font-size:24px;font-weight:500;letter-spacing:-.02em;margin-bottom:16px}
+.h-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.htitle{font-size:24px;font-weight:500;letter-spacing:-.02em}
+.h-actions{display:flex;gap:8px}
+.h-clear-btn{color:var(--text-s)!important}.h-clear-btn:hover{color:var(--danger)!important}
 .hbar{display:flex;gap:8px;margin-bottom:12px;align-items:center}
 .sbar{display:flex;align-items:center;gap:8px;padding:8px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--rp);flex:1;max-width:280px;transition:border-color var(--fast) ease}
 .sbar:focus-within{border-color:rgba(255,255,255,.18)}
@@ -202,7 +228,6 @@ main{min-height:0;overflow:hidden;position:relative}
 .fb{padding:6px 14px;border-radius:var(--rp);font-size:12px;color:var(--text-s);border:1px solid var(--border);transition:all var(--fast) ease}
 .fb.act{color:var(--text);background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.18)}
 .fb:hover:not(.act){color:var(--text);border-color:rgba(255,255,255,.14)}
-.ha{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 
 #settings{overflow-y:auto;padding:16px calc((100% - 600px)/2)}
 #settings .s-inner{width:600px;max-width:100%}
@@ -330,8 +355,8 @@ body.unfocused header{opacity:.5}
 
 <section class="screen" id="history" role="tabpanel">
 <div class="h-inner">
-  <h2 class="htitle">Histórico</h2>
-  <div class="hbar">
+  <div class="h-top"><h2 class="htitle">Histórico</h2><div class="h-actions" id="h-actions"><button class="btn-ghost" id="btn-export">Exportar</button><button class="btn-ghost h-clear-btn" id="btn-clear">Limpar</button></div></div>
+  <div class="hbar" id="hbar">
     <div class="sbar">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
       <input type="text" id="search-input" placeholder="Buscar..." aria-label="Buscar no histórico">
@@ -342,10 +367,7 @@ body.unfocused header{opacity:.5}
     <button class="fb" data-filter="dangerous">Perigosos</button>
   </div>
   <div class="rcard" id="history-list"></div>
-  <div class="ha">
-    <button class="btn-ghost" id="btn-export">Exportar</button>
-    <button class="btn-ghost" id="btn-clear">Limpar</button>
-  </div>
+  <div class="h-empty" id="h-empty"><span class="h-empty-t">Nenhuma análise ainda</span><span class="h-empty-d">Os links que você verificar aparecem aqui.</span><button class="btn" id="btn-go-scan">Analisar um link</button></div>
 </div>
 </section>
 
@@ -380,6 +402,19 @@ body.unfocused header{opacity:.5}
 
 <div id="url-overlay"><div class="uo-box"><div class="uo-url" id="uo-url"></div><div class="uo-actions"><button class="btn-ghost" id="uo-copy">Copiar URL</button><button class="btn" id="uo-close">Fechar</button></div></div></div>
 
+<div class="dlg-bg" id="dlg-bg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-b">
+  <div class="dlg-box">
+    <div class="dlg-title" id="dlg-t"></div>
+    <div class="dlg-body" id="dlg-b"></div>
+    <div class="dlg-err" id="dlg-err"></div>
+    <div class="dlg-btns">
+      <button class="dlg-cancel" id="dlg-cancel">Cancelar</button>
+      <button class="dlg-confirm" id="dlg-confirm"></button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
 <script>
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
 const light=$('#light');
@@ -393,6 +428,23 @@ const svgOc='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke=
 function vi(v){return v==='safe'?svgCk:v==='suspicious'?svgAl:svgOc}
 function vl(v){return v==='safe'?'Seguro':v==='suspicious'?'Suspeito':'Perigoso'}
 function sc(l){return l==='HIGH'||l==='CRITICAL'?'var(--danger)':l==='MEDIUM'?'var(--warn)':'var(--text-s)'}
+function showDialog({title,body,confirmLabel,destructive=false}){
+  return new Promise(resolve=>{
+    const bg=$('#dlg-bg'),t=$('#dlg-t'),b=$('#dlg-b'),err=$('#dlg-err'),ok=$('#dlg-confirm'),no=$('#dlg-cancel');
+    t.textContent=title;b.textContent=body;ok.textContent=confirmLabel;
+    ok.className='dlg-confirm'+(destructive?' destructive':'');
+    err.className='dlg-err';err.textContent='';ok.disabled=false;no.disabled=false;
+    bg.classList.add('vis');no.focus();
+    function close(val){bg.classList.remove('vis');bg.removeEventListener('keydown',onKey);bg.removeEventListener('click',onBg);resolve(val)}
+    function onKey(e){if(e.key==='Escape')close(false);if(e.key==='Tab'){const els=[no,ok];const i=els.indexOf(document.activeElement);if(e.shiftKey){if(i<=0){e.preventDefault();els[els.length-1].focus()}}else{if(i>=els.length-1){e.preventDefault();els[0].focus()}}}}
+    function onBg(e){if(e.target===bg)close(false)}
+    no.onclick=()=>close(false);ok.onclick=()=>close(true);
+    bg.addEventListener('keydown',onKey);bg.addEventListener('click',onBg);
+  });
+}
+function showDialogError(msg){const e=$('#dlg-err');e.textContent=msg;e.classList.add('vis');$('#dlg-confirm').disabled=false;$('#dlg-cancel').disabled=false}
+function showToast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('vis');setTimeout(()=>t.classList.remove('vis'),3000)}
+
 const LOCAL_CHECKS=[["entropy","Aleatoriedade do endereço"],["ip_address","Endereço IP no domínio"],["homoglyph","Substituição de caracteres"],["path_depth","Profundidade do caminho"],["suspicious_keyword","Palavras suspeitas"],["suspicious_tld","Extensão do domínio"],["no_https","Conexão segura (HTTPS)"],["redirect_chain","Cadeia de redirecionamentos"],["ssl_invalid","Certificado de segurança"],["suspicious_redirect","Redirecionamento suspeito"],["punycode","Caracteres internacionais"],["excessive_subdomains","Excesso de subdomínios"],["url_shortener","Encurtador de URL"]];
 
 document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;if(lightOn&&!RM)light.style.opacity='1'});
@@ -692,7 +744,14 @@ function updateStats(items){
   const threats=items.filter(d=>d.verdict!=='safe').length;
   $('#stat-total').textContent=n+' '+(n===1?'análise':'análises');
   $('#stat-threats').textContent=threats+' '+(threats===1?'ameaça':'ameaças');
-  $('#stat-safe').textContent=n?Math.round((n-threats)/n*100)+'% seguros':'0% seguros';
+  $('#stat-safe').textContent=n?Math.round((n-threats)/n*100)+'% seguros':'';
+}
+function updateHistoryEmpty(){
+  const empty=!allHistory.length;
+  $('#h-empty').classList.toggle('vis',empty);
+  $('#history-list').style.display=empty?'none':'';
+  $('#h-actions').style.display=empty?'none':'flex';
+  $('#hbar').style.display=empty?'none':'flex';
 }
 
 let activeFilter='all';
@@ -708,7 +767,7 @@ function renderHistoryList(items,filter,query){
   }));
 }
 
-async function refreshHistory(){if(!api)return;allHistory=await api.get_history();renderHistoryList(allHistory,activeFilter,$('#search-input').value)}
+async function refreshHistory(){if(!api)return;allHistory=await api.get_history();renderHistoryList(allHistory,activeFilter,$('#search-input').value);updateHistoryEmpty()}
 async function refreshData(){if(!api)return;allHistory=await api.get_history();renderRecent(allHistory);updateStats(allHistory)}
 
 $$('.hbar .fb').forEach(b=>b.addEventListener('click',()=>{
@@ -717,9 +776,23 @@ $$('.hbar .fb').forEach(b=>b.addEventListener('click',()=>{
 }));
 $('#search-input').addEventListener('input',()=>renderHistoryList(allHistory,activeFilter,$('#search-input').value));
 $('#btn-export').addEventListener('click',async()=>{if(!api)return;const ok=await api.export_csv();if(ok===false)showBanner('Falha ao exportar o arquivo','be')});
+$('#btn-go-scan').addEventListener('click',()=>goScreen('scanner'));
 $('#btn-clear').addEventListener('click',async()=>{
-  if(!api)return;if(!confirm('Excluir todo o histórico? Isso não pode ser desfeito.'))return;
-  await api.clear_history();await refreshData();renderHistoryList([],'all','');
+  if(!api)return;
+  const n=allHistory.length;if(!n)return;
+  const unit=n===1?'análise':'análises';
+  const hasFilter=activeFilter!=='all'||$('#search-input').value.trim();
+  let body=`${n} ${unit} ${n===1?'será apagada':'serão apagadas'} deste computador. Isso não pode ser desfeito.`;
+  if(hasFilter)body+='\nIsso inclui as análises que não aparecem no filtro atual.';
+  const ok=await showDialog({title:'Limpar histórico?',body,confirmLabel:`Limpar ${n} ${unit}`,destructive:true});
+  if(!ok){$('#btn-clear').focus();return}
+  $('#dlg-confirm').disabled=true;$('#dlg-cancel').disabled=true;
+  try{
+    const cleared=await api.clear_history();
+    if(cleared===false)throw new Error();
+    $('#dlg-bg').classList.remove('vis');$('#btn-clear').focus();
+    await refreshData();renderHistoryList([],'all','');updateHistoryEmpty();showToast('Histórico limpo');
+  }catch{showDialogError('Não foi possível limpar o histórico. Tente de novo.')}
 });
 
 $('#btn-save').addEventListener('click',async()=>{
