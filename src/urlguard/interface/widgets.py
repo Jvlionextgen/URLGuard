@@ -4,7 +4,14 @@ from collections.abc import Callable
 
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QPainter, QPaintEvent, QPen
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 from urlguard.domain import AnalysisResult, RiskLevel, ThreatIndicator
 from urlguard.interface.theme import RISK_BG, RISK_COLORS, Colors
@@ -25,72 +32,95 @@ class ScoreGauge(QWidget):
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-
         center_x = self.width() // 2
         arc_size = 120
-        arc_x = center_x - arc_size // 2
-        arc_y = 10
-        rect = QRectF(arc_x, arc_y, arc_size, arc_size)
+        rect = QRectF(center_x - arc_size // 2, 10, arc_size, arc_size)
 
-        bg_pen = QPen(QColor(Colors.BORDER), 10)
+        bg_pen = QPen(QColor(Colors.BORDER_MUTED), 10)
         bg_pen.setCapStyle(Qt.PenCapStyle.RoundCap)
         painter.setPen(bg_pen)
         painter.drawArc(rect, 225 * 16, -270 * 16)
 
         if self._score > 0:
             color = RISK_COLORS[self._risk_level]
+            span = int(-270 * 16 * self._score / 100)
+            glow_color = QColor(color)
+            glow_color.setAlpha(40)
+            glow_pen = QPen(glow_color, 18)
+            glow_pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+            painter.setPen(glow_pen)
+            painter.drawArc(rect, 225 * 16, span)
+
             score_pen = QPen(QColor(color), 10)
             score_pen.setCapStyle(Qt.PenCapStyle.RoundCap)
             painter.setPen(score_pen)
-            span = int(-270 * 16 * self._score / 100)
             painter.drawArc(rect, 225 * 16, span)
 
         painter.setPen(QColor(Colors.TEXT))
-        number_font = QFont("Segoe UI", 28, QFont.Weight.Bold)
-        painter.setFont(number_font)
-        text_rect = QRectF(arc_x, arc_y + 10, arc_size, arc_size - 10)
+        painter.setFont(QFont("Segoe UI", 28, QFont.Weight.Bold))
+        text_rect = QRectF(center_x - arc_size // 2, 20, arc_size, arc_size - 10)
         painter.drawText(text_rect, Qt.AlignmentFlag.AlignCenter, str(self._score))
 
         color = RISK_COLORS[self._risk_level]
         painter.setPen(QColor(color))
-        label_font = QFont("Segoe UI", 10, QFont.Weight.Bold)
-        painter.setFont(label_font)
-        label_rect = QRectF(0, arc_y + arc_size + 8, self.width(), 20)
+        painter.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
+        label_rect = QRectF(0, 10 + arc_size + 8, self.width(), 20)
         painter.drawText(
             label_rect,
             Qt.AlignmentFlag.AlignHCenter,
             self._risk_level.label_en.upper(),
         )
-
         painter.end()
+
+
+def build_stat_card(
+    label: str,
+    value: str,
+    color: str,
+    top_color: str,
+) -> tuple[QFrame, QLabel]:
+    card = QFrame()
+    uid = f"sc_{label.replace(' ', '_').lower()}"
+    card.setObjectName(uid)
+    card.setStyleSheet(
+        f"#{uid} {{ background-color: {Colors.CARD_BG};"
+        f" border: 1px solid {Colors.CARD_BORDER};"
+        f" border-top: 3px solid {top_color}; border-radius: 10px; }}"
+    )
+    layout = QVBoxLayout(card)
+    layout.setContentsMargins(18, 14, 18, 14)
+    layout.setSpacing(6)
+    lbl = QLabel(label)
+    lbl.setStyleSheet(f"color: {Colors.TEXT_MUTED}; font-size: 11px;")
+    layout.addWidget(lbl)
+    val = QLabel(value)
+    val.setFont(QFont("Segoe UI", 24, QFont.Weight.Bold))
+    val.setStyleSheet(f"color: {color};")
+    layout.addWidget(val)
+    return card, val
 
 
 def build_indicator_row(indicator: ThreatIndicator) -> QFrame:
     color = RISK_COLORS[indicator.severity]
     bg = RISK_BG[indicator.severity]
-
     row = QFrame()
     row.setObjectName("indicator_row")
     row.setStyleSheet(
         f"#indicator_row {{ background-color: {bg};"
-        f" border-left: 3px solid {color};"
-        " border-radius: 6px; }}"
+        f" border-left: 3px solid {color}; border-radius: 8px; }}"
     )
     layout = QHBoxLayout(row)
     layout.setContentsMargins(14, 10, 14, 10)
-
     desc = QLabel(indicator.description)
     desc.setStyleSheet(f"color: {Colors.TEXT};")
     desc.setWordWrap(True)
     layout.addWidget(desc, 1)
-
     weight = QLabel(f"+{indicator.weight}")
     weight.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
     weight.setStyleSheet(f"color: {color};")
     weight.setFixedWidth(40)
     weight.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
     layout.addWidget(weight)
-
     return row
 
 
@@ -113,9 +143,9 @@ def build_result_card(
     card = QFrame()
     card.setObjectName("result_card")
     card.setStyleSheet(
-        f"#result_card {{ background-color: {Colors.BG_SECONDARY};"
-        f" border: 1px solid {Colors.BORDER};"
-        " border-radius: 12px; }}"
+        f"#result_card {{ background-color: {Colors.CARD_BG};"
+        f" border: 1px solid {Colors.CARD_BORDER};"
+        f" border-top: 3px solid {color}; border-radius: 12px; }}"
     )
     card_layout = QVBoxLayout(card)
     card_layout.setContentsMargins(24, 20, 24, 20)
@@ -123,8 +153,7 @@ def build_result_card(
 
     top = QHBoxLayout()
     top.setSpacing(24)
-    gauge = ScoreGauge(result.score.value, level)
-    top.addWidget(gauge)
+    top.addWidget(ScoreGauge(result.score.value, level))
 
     info = QVBoxLayout()
     info.setSpacing(6)
@@ -141,20 +170,20 @@ def build_result_card(
         info.addWidget(url_label)
 
     time_str = result.analyzed_at.strftime("%b %d, %Y at %H:%M")
-    time_label = QLabel(time_str)
-    time_label.setStyleSheet(f"color: {Colors.TEXT_MUTED}; font-size: 11px;")
-    info.addWidget(time_label)
+    time_lbl = QLabel(time_str)
+    time_lbl.setStyleSheet(f"color: {Colors.TEXT_MUTED}; font-size: 11px;")
+    info.addWidget(time_lbl)
     info.addSpacing(4)
 
     if detailed:
         n = result.indicator_count
-        summary = f"{n} threat{'s' if n != 1 else ''} detected" if n else "No threats detected"
+        txt = f"{n} threat{'s' if n != 1 else ''} detected" if n else "No threats detected"
     else:
-        summary = _SIMPLE_MESSAGES[level]
-    summary_label = QLabel(summary)
-    summary_label.setWordWrap(True)
-    summary_label.setStyleSheet(f"color: {color}; font-weight: bold;")
-    info.addWidget(summary_label)
+        txt = _SIMPLE_MESSAGES[level]
+    summary = QLabel(txt)
+    summary.setWordWrap(True)
+    summary.setStyleSheet(f"color: {color}; font-weight: bold;")
+    info.addWidget(summary)
     info.addStretch()
     top.addLayout(info, 1)
     card_layout.addLayout(top)
@@ -172,12 +201,10 @@ def build_result_card(
         sep.setFixedHeight(1)
         sep.setStyleSheet(f"background-color: {Colors.BORDER_MUTED};")
         card_layout.addWidget(sep)
-
         ind_header = QLabel(f"Threat Indicators ({result.indicator_count})")
         ind_header.setFont(QFont("Segoe UI", 12, QFont.Weight.Bold))
         ind_header.setStyleSheet(f"color: {Colors.TEXT_SECONDARY};")
         card_layout.addWidget(ind_header)
-
         for ind in result.indicators:
             card_layout.addWidget(build_indicator_row(ind))
 
@@ -195,19 +222,18 @@ def build_history_row(
     row = QFrame()
     row.setObjectName("history_row")
     row.setStyleSheet(
-        f"#history_row {{ background-color: {Colors.BG_SECONDARY};"
-        f" border: 1px solid {Colors.BORDER_MUTED};"
-        " border-radius: 8px; }}"
+        f"#history_row {{ background-color: {Colors.CARD_BG};"
+        f" border: 1px solid {Colors.CARD_BORDER}; border-radius: 10px; }}"
     )
     layout = QHBoxLayout(row)
-    layout.setContentsMargins(14, 10, 14, 10)
+    layout.setContentsMargins(14, 12, 14, 12)
     layout.setSpacing(14)
 
     score_badge = QLabel(str(result.score.value))
-    score_badge.setFixedSize(40, 40)
+    score_badge.setFixedSize(44, 44)
     score_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    score_badge.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
-    score_badge.setStyleSheet(f"background-color: {bg}; color: {color}; border-radius: 8px;")
+    score_badge.setFont(QFont("Segoe UI", 12, QFont.Weight.Bold))
+    score_badge.setStyleSheet(f"background-color: {bg}; color: {color}; border-radius: 10px;")
     layout.addWidget(score_badge)
 
     info = QVBoxLayout()
@@ -217,22 +243,23 @@ def build_history_row(
     url_label.setStyleSheet(f"color: {Colors.TEXT};")
     info.addWidget(url_label)
 
-    indicator_count = result.indicator_count
-    meta_parts = [
-        f"{indicator_count} indicator{'s' if indicator_count != 1 else ''}",
-        result.analyzed_at.strftime("%H:%M"),
-    ]
-    meta = QLabel(" · ".join(meta_parts))
+    ic = result.indicator_count
+    meta = QLabel(
+        f"{ic} indicator{'s' if ic != 1 else ''} \u00b7 {result.analyzed_at.strftime('%H:%M')}"
+    )
     meta.setStyleSheet(f"color: {Colors.TEXT_MUTED}; font-size: 11px;")
     info.addWidget(meta)
     layout.addLayout(info, 1)
 
-    badge = QLabel(level.label_en)
-    badge.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
-    badge.setStyleSheet(f"color: {color};")
-    badge.setFixedWidth(80)
-    badge.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-    layout.addWidget(badge)
+    pill = QLabel(level.label_en.upper())
+    pill.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
+    pill.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    pill.setFixedHeight(26)
+    pill.setMinimumWidth(72)
+    pill.setStyleSheet(
+        f"background-color: {bg}; color: {color}; border-radius: 13px; padding: 0 10px;"
+    )
+    layout.addWidget(pill)
 
     if on_delete is not None:
         del_btn = QPushButton("\u00d7")
@@ -250,13 +277,13 @@ def build_history_row(
 
 
 def build_loading_label() -> QLabel:
-    label = QLabel("Analyzing URL \u2014 checking network indicators...")
+    label = QLabel("Analyzing URL \u2014 checking indicators...")
     label.setObjectName("loading_indicator")
     label.setAlignment(Qt.AlignmentFlag.AlignCenter)
     label.setStyleSheet(
         f"color: {Colors.ACCENT}; background-color: {Colors.LOADING_BG};"
         f" border: 1px solid {Colors.LOADING_BORDER};"
-        " border-radius: 8px; padding: 16px;"
+        " border-radius: 10px; padding: 20px;"
     )
     return label
 
@@ -267,6 +294,6 @@ def build_error_label(message: str) -> QLabel:
     label.setStyleSheet(
         f"color: {Colors.DANGER}; background-color: {Colors.ERROR_BG};"
         f" border: 1px solid {Colors.ERROR_BORDER};"
-        " border-radius: 8px; padding: 16px;"
+        " border-radius: 10px; padding: 20px;"
     )
     return label
