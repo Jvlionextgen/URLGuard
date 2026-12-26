@@ -50,7 +50,11 @@ Implements `domain/` interfaces. All I/O lives here.
 Entry points that wire the layers together.
 
 - **app.py**: application entry point — creates `QApplication`, wires use case + repository, launches main window
-- **MainWindow**: PySide6 GUI — URL input, analysis result display with risk colors, persistent history panel
+- **main_window.py**: `MainWindow` — PySide6 GUI orchestrating scan, history, and settings pages
+- **page_builders.py**: builder functions for sidebar, scan page, history page, settings page
+- **widgets.py**: reusable visual components — `ScoreGauge`, result cards, history rows, stat cards
+- **icons.py**: custom QPainter widgets for brand identity (shield logo)
+- **theme.py**: design system — color palette, risk color maps, global QSS stylesheet
 
 ## Dependency rules
 

@@ -248,7 +248,7 @@ class MainWindow(QMainWindow):
         n, t = len(history), sum(r.score.risk_level != RiskLevel.LOW for r in history)
         self._scan.stat_total.setText(str(n))
         self._scan.stat_threats.setText(str(t))
-        self._scan.stat_safe.setText(f"{int((n - t) / n * 100)}%" if n else "0%")
+        self._scan.stat_safe.setText(f"{round((n - t) / n * 100)}%" if n else "0%")
         if not history:
             empty = QLabel("No analyses yet. Enter a URL above to get started.")
             empty.setStyleSheet(f"color: {Colors.TEXT_MUTED}; padding: 12px;")

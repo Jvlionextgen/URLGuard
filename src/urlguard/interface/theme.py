@@ -4,7 +4,6 @@ from urlguard.domain import RiskLevel
 
 
 class Colors:
-    BG_DARKEST = "#060a13"
     BG_PRIMARY = "#0b1120"
     BG_SECONDARY = "#111a2e"
     BG_TERTIARY = "#182238"
@@ -22,7 +21,6 @@ class Colors:
     ACCENT_HOVER = "#33ddff"
     ACCENT_DIM = "#0099bb"
     ACCENT_SUBTLE = "#0a2535"
-    ACCENT_GLOW = "#062233"
     SAFE = "#22c55e"
     WARNING = "#f59e0b"
     DANGER = "#ef4444"
@@ -47,13 +45,6 @@ RISK_BG: dict[RiskLevel, str] = {
     RiskLevel.MEDIUM: "#1a1200",
     RiskLevel.HIGH: "#1a0808",
     RiskLevel.CRITICAL: "#1a0505",
-}
-
-RISK_GLOW: dict[RiskLevel, str] = {
-    RiskLevel.LOW: "#0f2a15",
-    RiskLevel.MEDIUM: "#2a1e05",
-    RiskLevel.HIGH: "#2a0f0f",
-    RiskLevel.CRITICAL: "#2a0a0a",
 }
 
 
