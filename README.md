@@ -1,12 +1,31 @@
 # URLGuard
 
 [![CI](https://github.com/Jvlionextgen/URLGuard/actions/workflows/ci.yml/badge.svg)](https://github.com/Jvlionextgen/URLGuard/actions/workflows/ci.yml)
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
+![Ruff](https://img.shields.io/badge/linter-ruff-yellow)
+![Mypy strict](https://img.shields.io/badge/mypy-strict-blue)
+![Platform](https://img.shields.io/badge/platform-Windows-lightgrey)
 
 A Windows desktop app that scores URLs for phishing risk. Paste a link, get a 0-100 risk score with a breakdown of what looks suspicious and why.
 
 > **Note:** The app interface is in Brazilian Portuguese. English translations are provided in parentheses where UI text is referenced.
 
 ![URLGuard result screen showing a dangerous URL analysis](docs/images/result-dangerous.png)
+
+## Table of Contents
+
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [Download](#download)
+- [How scoring works](#how-scoring-works)
+- [Limitations](#limitations)
+- [Privacy](#privacy)
+- [Built with](#built-with)
+- [Run from source](#run-from-source)
+- [Project structure](#project-structure)
+- [Contributing](#contributing)
+- [Security](#security)
+- [License](#license)
 
 ## Features
 
@@ -24,7 +43,7 @@ A Windows desktop app that scores URLs for phishing risk. Paste a link, get a 0-
 |---|---|
 | ![Scanner screen](docs/images/scanner.png) **Scanner** - Main screen where you paste or type a URL | ![Analysis in progress](docs/images/analyzing.png) **Analyzing** - Live progress as each check runs |
 | ![Safe result](docs/images/result-safe.png) **Safe result** - Clean URL with no phishing indicators | ![History screen](docs/images/history.png) **History** - Past analyses with search and filters |
-| ![Settings screen](docs/images/settings.png) **Settings** - API keys, clipboard detection, and privacy options | |
+| ![Settings screen](docs/images/settings.png) **Settings** - API keys, clipboard detection, and privacy options | ![Dangerous result](docs/images/result-dangerous.png) **Dangerous result** - URL flagged with multiple phishing indicators |
 
 ## Download
 
@@ -127,6 +146,20 @@ The app checks for new versions via the GitHub Releases API (`api.github.com`). 
 ### Clipboard detection
 
 When enabled (default), the app checks the clipboard whenever the window gains focus (opened or brought to the front) to detect copied links. This happens locally through the Windows API; clipboard contents are never sent anywhere. To disable it, go to Settings > "Privacidade" (Privacy) and turn off "Detectar links copiados" (Detect copied links).
+
+## Built with
+
+| Technology | Purpose |
+|------------|---------|
+| [Python 3.12](https://www.python.org/) | Core language |
+| [pywebview](https://pywebview.flowrl.com/) | Desktop window with embedded web UI |
+| [httpx](https://www.python-httpx.org/) | HTTP client for SSL and redirect checks |
+| [tldextract](https://github.com/john-googler/tldextract) | Domain parsing and TLD extraction |
+| [PyInstaller](https://pyinstaller.org/) | Packaging into a standalone `.exe` |
+| [Inno Setup](https://jrsoftware.org/isinfo.php) | Windows installer |
+| [pytest](https://docs.pytest.org/) | Testing (127 unit + integration tests) |
+| [ruff](https://docs.astral.sh/ruff/) | Linting and formatting |
+| [mypy](https://mypy-lang.org/) | Static type checking (strict mode) |
 
 ## Run from source
 
