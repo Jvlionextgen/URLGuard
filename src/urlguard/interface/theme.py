@@ -163,4 +163,18 @@ def build_stylesheet() -> str:
             border-radius: 4px;
             padding: 6px 10px;
         }}
+        QCheckBox {{
+            color: {c.TEXT_SECONDARY};
+            spacing: 8px;
+        }}
+        QCheckBox::indicator {{
+            width: 18px; height: 18px;
+            border: 2px solid {c.BORDER};
+            border-radius: 4px;
+            background-color: {c.BG_TERTIARY};
+        }}
+        QCheckBox::indicator:checked {{
+            background-color: {c.ACCENT};
+            border-color: {c.ACCENT};
+        }}
     """

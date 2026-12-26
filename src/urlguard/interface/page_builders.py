@@ -6,6 +6,7 @@ from typing import NamedTuple
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
+    QCheckBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -40,6 +41,7 @@ class SettingsPageRefs(NamedTuple):
     vt_key_input: QLineEdit
     save_btn: QPushButton
     status_label: QLabel
+    detailed_check: QCheckBox
 
 
 def build_sidebar(
@@ -249,9 +251,9 @@ def build_settings_page(
     title = QLabel("Settings")
     title.setFont(QFont("Segoe UI", 20, QFont.Weight.Bold))
     layout.addWidget(title)
-    sub = QLabel("Configure API keys for enhanced threat intelligence")
-    sub.setStyleSheet(f"color: {Colors.TEXT_SECONDARY};")
-    layout.addWidget(sub)
+    layout.addSpacing(8)
+    detailed_cb = QCheckBox("Default to detailed result view")
+    layout.addWidget(detailed_cb)
     layout.addSpacing(8)
 
     card = QFrame()
@@ -294,4 +296,5 @@ def build_settings_page(
         vt_key_input=vt_input,
         save_btn=save_btn,
         status_label=status_label,
+        detailed_check=detailed_cb,
     )

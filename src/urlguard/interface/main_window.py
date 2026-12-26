@@ -116,6 +116,7 @@ class MainWindow(QMainWindow):
         )
         self._gsb_key_input = settings_refs.gsb_key_input
         self._vt_key_input = settings_refs.vt_key_input
+        self._detailed_check = settings_refs.detailed_check
         self._settings_status = settings_refs.status_label
         self._stack.addWidget(settings_page)
         root.addWidget(self._stack, 1)
@@ -197,6 +198,8 @@ class MainWindow(QMainWindow):
         vt = self._settings_repo.get("vt_api_key") or ""
         self._gsb_key_input.setText(gsb)
         self._vt_key_input.setText(vt)
+        self._detailed_mode = self._settings_repo.get("default_detailed") == "true"
+        self._detailed_check.setChecked(self._detailed_mode)
 
     def _on_save_settings(self) -> None:
         if self._settings_repo is None:
@@ -206,6 +209,9 @@ class MainWindow(QMainWindow):
             for key, field in keys.items():
                 val = field.text().strip()
                 self._settings_repo.set(key, val) if val else self._settings_repo.delete(key)
+            d_key, d_on = "default_detailed", self._detailed_check.isChecked()
+            self._settings_repo.set(d_key, "true") if d_on else self._settings_repo.delete(d_key)
+        self._detailed_mode = self._detailed_check.isChecked()
         self._settings_status.setText("Settings saved!")
 
     def _on_clear_history(self) -> None:
