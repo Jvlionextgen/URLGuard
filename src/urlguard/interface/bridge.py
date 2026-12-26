@@ -104,10 +104,6 @@ class Bridge:
                     self._settings.set(key, str(val))
                 else:
                     self._settings.delete(key)
-            if data.get("default_detailed"):
-                self._settings.set("default_detailed", "true")
-            else:
-                self._settings.delete("default_detailed")
             self._settings.set("onboarding_complete", "true")
             return True
         return False

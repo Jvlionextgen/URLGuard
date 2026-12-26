@@ -275,11 +275,11 @@ main{flex:1;overflow:hidden;position:relative}
     <div class="sg-t">APIs de Inteligência de Ameaças</div>
     <div class="sc2 glass-s">
       <div class="si"><span class="sl">Google Safe Browsing</span><span class="sd">Chave de API para consultar o banco de ameaças do Google</span></div>
-      <input type="text" class="s-input" id="set-gsb" placeholder="Cole sua chave API aqui..." autocomplete="off" spellcheck="false">
+      <input type="password" class="s-input" id="set-gsb" placeholder="Cole sua chave API aqui..." autocomplete="off" spellcheck="false">
     </div>
     <div class="sc2 glass-s">
       <div class="si"><span class="sl">VirusTotal</span><span class="sd">Chave de API para consultar o banco de ameaças do VirusTotal</span></div>
-      <input type="text" class="s-input" id="set-vt" placeholder="Cole sua chave API aqui..." autocomplete="off" spellcheck="false">
+      <input type="password" class="s-input" id="set-vt" placeholder="Cole sua chave API aqui..." autocomplete="off" spellcheck="false">
     </div>
   </div>
   <div class="sg">
@@ -497,7 +497,7 @@ $$('#filters .fb').forEach(b=>b.addEventListener('click',()=>{
 }));
 $('#search-input').addEventListener('input',()=>renderHistoryList(allHistory,activeFilter,$('#search-input').value));
 
-$('#btn-export').addEventListener('click',async()=>{if(api)await api.export_csv()});
+$('#btn-export').addEventListener('click',async()=>{if(!api)return;const ok=await api.export_csv();if(ok===false)showBanner('Falha ao exportar o arquivo','be')});
 $('#btn-clear').addEventListener('click',async()=>{
   if(!api)return;
   if(!confirm('Excluir todo o histórico? Isso não pode ser desfeito.'))return;
@@ -508,10 +508,11 @@ $('#btn-clear').addEventListener('click',async()=>{
 
 $('#btn-save').addEventListener('click',async()=>{
   if(!api)return;
+  const cur=await api.get_settings();
   await api.save_settings({
     gsb_api_key:$('#set-gsb').value.trim(),
     vt_api_key:$('#set-vt').value.trim(),
-    default_detailed:false
+    language:cur.language||'pt-br'
   });
   const msg=$('#save-msg');msg.classList.add('vis');setTimeout(()=>msg.classList.remove('vis'),2000);
 });
