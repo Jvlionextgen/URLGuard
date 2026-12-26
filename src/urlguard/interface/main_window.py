@@ -24,6 +24,7 @@ from urlguard.application import (
 )
 from urlguard.domain import AnalysisResult, RiskLevel, SettingsRepository, URLGuardError
 from urlguard.infrastructure import is_online
+from urlguard.interface.i18n import get_language, tr
 from urlguard.interface.page_builders import (
     build_history_page,
     build_scan_page,
@@ -95,31 +96,28 @@ class MainWindow(QMainWindow):
         central = QWidget()
         central.setObjectName("central")
         self.setCentralWidget(central)
-
         root = QHBoxLayout(central)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
-
         sidebar, self._nav_buttons = build_sidebar(self._navigate)
         root.addWidget(sidebar)
 
         scan_page, self._scan = build_scan_page(self._on_analyze)
         self._stack = QStackedWidget()
         self._stack.addWidget(scan_page)
-
         history_page, history_refs = build_history_page(
             on_export=self._on_export_csv,
             on_clear=self._on_clear_history,
         )
         self._history_layout = history_refs.history_layout
         self._stack.addWidget(history_page)
-
         settings_page, settings_refs = build_settings_page(
             on_save=self._on_save_settings,
         )
         self._gsb_key_input = settings_refs.gsb_key_input
         self._vt_key_input = settings_refs.vt_key_input
         self._settings_status = settings_refs.status_label
+        self._lang_combo = settings_refs.language_combo
         self._stack.addWidget(settings_page)
         root.addWidget(self._stack, 1)
 
@@ -144,7 +142,7 @@ class MainWindow(QMainWindow):
         raw_url = self._scan.url_input.text().strip()
         if not raw_url:
             return
-        self._clear_result()
+        self._clear_layout(self._scan.result_area)
         self._set_loading(True)
         self._worker = _AnalysisWorker(self._use_case, raw_url)
         self._worker.finished.connect(self._on_analysis_done)
@@ -158,7 +156,7 @@ class MainWindow(QMainWindow):
         self._last_result = result
         self._detailed_mode = False
         if self._worker and not self._worker.was_online:
-            w = QLabel("Offline — network checks were skipped")
+            w = QLabel(tr("offline_warning"))
             w.setStyleSheet(f"color: {Colors.WARNING}; padding: 10px;")
             self._scan.result_area.addWidget(w)
         self._show_result_card()
@@ -166,7 +164,7 @@ class MainWindow(QMainWindow):
         self._scan.url_input.clear()
 
     def _show_result_card(self) -> None:
-        self._clear_result()
+        self._clear_layout(self._scan.result_area)
         if self._last_result is None:
             return
         card = build_result_card(
@@ -188,14 +186,11 @@ class MainWindow(QMainWindow):
         self._scan.analyze_btn.setEnabled(not loading)
         self._scan.url_input.setEnabled(not loading)
         if loading:
-            self._scan.analyze_btn.setText("Scanning...")
+            self._scan.analyze_btn.setText(tr("scan_loading"))
             self._scan.result_area.addWidget(build_loading_label())
         else:
-            self._scan.analyze_btn.setText("Scan")
-            self._clear_result()
-
-    def _clear_result(self) -> None:
-        self._clear_layout(self._scan.result_area)
+            self._scan.analyze_btn.setText(tr("scan_button"))
+            self._clear_layout(self._scan.result_area)
 
     def _load_settings(self) -> None:
         if self._settings_repo is None:
@@ -204,6 +199,7 @@ class MainWindow(QMainWindow):
         vt = self._settings_repo.get("vt_api_key") or ""
         self._gsb_key_input.setText(gsb)
         self._vt_key_input.setText(vt)
+        self._lang_combo.setCurrentIndex(max(0, self._lang_combo.findData(get_language())))
 
     def _on_save_settings(self) -> None:
         if self._settings_repo is None:
@@ -213,15 +209,17 @@ class MainWindow(QMainWindow):
             for key, field in keys.items():
                 val = field.text().strip()
                 self._settings_repo.set(key, val) if val else self._settings_repo.delete(key)
-        self._settings_status.setText("Settings saved!")
+            lang = self._lang_combo.currentData()
+            if lang:
+                self._settings_repo.set("language", lang)
+        self._settings_status.setText(tr("settings_saved"))
 
     def _on_clear_history(self) -> None:
         reply = QMessageBox.question(
             self,
-            "Clear History",
-            "Delete all analysis history? This cannot be undone.",
+            tr("clear_title"),
+            tr("clear_message"),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
         )
         if reply != QMessageBox.StandardButton.Yes:
             return
@@ -233,7 +231,7 @@ class MainWindow(QMainWindow):
     def _on_export_csv(self) -> None:
         path, _ = QFileDialog.getSaveFileName(
             self,
-            "Export History",
+            tr("export_title"),
             "urlguard_history.csv",
             "CSV Files (*.csv)",
         )
@@ -244,7 +242,7 @@ class MainWindow(QMainWindow):
             with open(path, "w", encoding="utf-8", newline="") as f:
                 f.write(csv_data)
         except OSError:
-            QMessageBox.warning(self, "Export Failed", "Could not write file.")
+            QMessageBox.warning(self, tr("export_failed"), tr("export_error"))
 
     def _refresh_recent(self) -> None:
         self._clear_layout(self._scan.recent_layout)
@@ -257,7 +255,7 @@ class MainWindow(QMainWindow):
         self._scan.stat_threats.setText(str(t))
         self._scan.stat_safe.setText(f"{round((n - t) / n * 100)}%" if n else "0%")
         if not history:
-            empty = QLabel("No analyses yet. Enter a URL above to get started.")
+            empty = QLabel(tr("scan_empty"))
             empty.setStyleSheet(f"color: {Colors.TEXT_MUTED}; padding: 12px;")
             self._scan.recent_layout.addWidget(empty)
             return
@@ -271,7 +269,7 @@ class MainWindow(QMainWindow):
         except OSError:
             history = []
         if not history:
-            empty = QLabel("No analyses yet.")
+            empty = QLabel(tr("history_empty"))
             empty.setStyleSheet(f"color: {Colors.TEXT_MUTED}; padding: 12px;")
             self._history_layout.addWidget(empty)
             return
