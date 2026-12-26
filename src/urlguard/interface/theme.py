@@ -156,6 +156,27 @@ def build_stylesheet() -> str:
         QPushButton#danger_btn:hover {{
             background-color: {c.ERROR_BG};
         }}
+        QComboBox {{
+            background-color: {c.BG_TERTIARY};
+            border: 2px solid {c.BORDER};
+            border-radius: 10px;
+            padding: 8px 16px;
+            color: {c.TEXT};
+            font-size: 13px;
+        }}
+        QComboBox:focus {{
+            border-color: {c.ACCENT};
+        }}
+        QComboBox::drop-down {{
+            border: none;
+            padding-right: 10px;
+        }}
+        QComboBox QAbstractItemView {{
+            background-color: {c.BG_TERTIARY};
+            border: 1px solid {c.BORDER};
+            color: {c.TEXT};
+            selection-background-color: {c.ACCENT_SUBTLE};
+        }}
         QToolTip {{
             background-color: {c.BG_ELEVATED};
             color: {c.TEXT};
@@ -176,5 +197,11 @@ def build_stylesheet() -> str:
         QCheckBox::indicator:checked {{
             background-color: {c.ACCENT};
             border-color: {c.ACCENT};
+        }}
+        QStatusBar {{
+            background-color: {c.BG_SECONDARY};
+            color: {c.ACCENT};
+            font-size: 12px;
+            padding: 4px 12px;
         }}
     """

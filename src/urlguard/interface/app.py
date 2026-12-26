@@ -3,7 +3,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QStandardPaths
+from PySide6.QtCore import QStandardPaths, QThread, Signal
 from PySide6.QtWidgets import QApplication
 
 from urlguard.application import (
@@ -20,9 +20,21 @@ from urlguard.infrastructure import (
     JsonFileAnalysisRepository,
     JsonFileSettingsRepository,
     VirusTotalProvider,
+    check_for_update,
 )
+from urlguard.interface.i18n import set_language
 from urlguard.interface.main_window import MainWindow
+from urlguard.interface.onboarding import OnboardingDialog
 from urlguard.interface.theme import build_stylesheet
+
+
+class _UpdateWorker(QThread):
+    update_available = Signal(str, str)
+
+    def run(self) -> None:
+        result = check_for_update()
+        if result:
+            self.update_available.emit(result[0], result[1])
 
 
 def _data_dir() -> Path:
@@ -55,6 +67,18 @@ def main() -> None:
     base = _data_dir()
     repository = JsonFileAnalysisRepository(base / "history.json")
     settings = JsonFileSettingsRepository(base / "settings.json")
+    set_language(settings.get("language") or "pt-br")
+
+    if not settings.get("onboarding_complete"):
+        dialog = OnboardingDialog()
+        if dialog.exec():
+            gsb, vt = dialog.api_keys()
+            if gsb:
+                settings.set("gsb_api_key", gsb)
+            if vt:
+                settings.set("vt_api_key", vt)
+            settings.set("onboarding_complete", "true")
+
     network_checker = HttpNetworkChecker()
     providers = _build_providers(settings)
 
@@ -77,6 +101,12 @@ def main() -> None:
         settings_repository=settings,
     )
     window.show()
+
+    updater = _UpdateWorker(parent=window)
+    updater.update_available.connect(
+        lambda v, _u: window.statusBar().showMessage(f"Update v{v} available"),
+    )
+    updater.start()
 
     sys.exit(app.exec())
 

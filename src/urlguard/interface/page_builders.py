@@ -7,6 +7,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -17,6 +18,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from urlguard.interface.i18n import tr
 from urlguard.interface.icons import ShieldLogo
 from urlguard.interface.theme import Colors
 from urlguard.interface.widgets import build_stat_card
@@ -42,6 +44,7 @@ class SettingsPageRefs(NamedTuple):
     save_btn: QPushButton
     status_label: QLabel
     detailed_check: QCheckBox
+    language_combo: QComboBox
 
 
 def build_sidebar(
@@ -62,11 +65,10 @@ def build_sidebar(
     brand_layout.addWidget(ShieldLogo(38))
     text_col = QVBoxLayout()
     text_col.setSpacing(0)
-    name = QLabel("URLGuard")
+    name = QLabel(tr("brand"))
     name.setFont(QFont("Segoe UI", 15, QFont.Weight.Bold))
-    name.setStyleSheet(f"color: {Colors.TEXT};")
     text_col.addWidget(name)
-    tagline = QLabel("Security Scanner")
+    tagline = QLabel(tr("tagline"))
     tagline.setStyleSheet(f"color: {Colors.TEXT_MUTED}; font-size: 10px;")
     text_col.addWidget(tagline)
     brand_layout.addLayout(text_col)
@@ -77,15 +79,13 @@ def build_sidebar(
     sep.setFixedHeight(1)
     sep.setStyleSheet(f"background-color: {Colors.BORDER_MUTED};")
     layout.addWidget(sep)
-    layout.addSpacing(16)
-
-    nav_lbl = QLabel("    NAVIGATION")
+    nav_lbl = QLabel("    " + tr("nav_label"))
     nav_lbl.setStyleSheet(f"color: {Colors.TEXT_MUTED}; font-size: 10px; font-weight: bold;")
+    nav_lbl.setContentsMargins(0, 16, 0, 8)
     layout.addWidget(nav_lbl)
-    layout.addSpacing(8)
 
-    for text, index in [("Scanner", 0), ("History", 1), ("Settings", 2)]:
-        btn = QPushButton(f"    {text}")
+    for key, index in [("nav_scanner", 0), ("nav_history", 1), ("nav_settings", 2)]:
+        btn = QPushButton(f"    {tr(key)}")
         btn.setObjectName("nav_btn")
         btn.setCursor(Qt.CursorShape.PointingHandCursor)
         btn.clicked.connect(lambda checked, i=index: on_navigate(i))
@@ -93,7 +93,7 @@ def build_sidebar(
         layout.addWidget(btn)
 
     layout.addStretch()
-    footer = QLabel("URLGuard v1.0.0")
+    footer = QLabel(tr("version"))
     footer.setAlignment(Qt.AlignmentFlag.AlignCenter)
     footer.setStyleSheet(f"color: {Colors.TEXT_MUTED}; font-size: 10px; padding: 16px;")
     layout.addWidget(footer)
@@ -112,24 +112,19 @@ def build_scan_page(on_analyze: Callable[[], None]) -> tuple[QWidget, ScanPageRe
 
     stats_row = QHBoxLayout()
     stats_row.setSpacing(16)
-    c1, stat_total = build_stat_card("Total Scans", "0", Colors.ACCENT, Colors.ACCENT)
+    c1, stat_total = build_stat_card(tr("stat_total"), "0", Colors.ACCENT, Colors.ACCENT)
     stats_row.addWidget(c1)
-    c2, stat_threats = build_stat_card(
-        "Threats Detected",
-        "0",
-        Colors.DANGER,
-        Colors.DANGER,
-    )
+    c2, stat_threats = build_stat_card(tr("stat_threats"), "0", Colors.DANGER, Colors.DANGER)
     stats_row.addWidget(c2)
-    c3, stat_safe = build_stat_card("Safety Rate", "0%", Colors.SAFE, Colors.SAFE)
+    c3, stat_safe = build_stat_card(tr("stat_safe"), "0%", Colors.SAFE, Colors.SAFE)
     stats_row.addWidget(c3)
     layout.addLayout(stats_row)
     layout.addSpacing(8)
 
-    title = QLabel("URL Scanner")
+    title = QLabel(tr("scan_title"))
     title.setFont(QFont("Segoe UI", 20, QFont.Weight.Bold))
     layout.addWidget(title)
-    subtitle = QLabel("Check any URL for phishing indicators and security threats")
+    subtitle = QLabel(tr("scan_subtitle"))
     subtitle.setStyleSheet(f"color: {Colors.TEXT_SECONDARY}; font-size: 13px;")
     layout.addWidget(subtitle)
     layout.addSpacing(4)
@@ -137,12 +132,12 @@ def build_scan_page(on_analyze: Callable[[], None]) -> tuple[QWidget, ScanPageRe
     input_row = QHBoxLayout()
     input_row.setSpacing(10)
     url_input = QLineEdit()
-    url_input.setPlaceholderText("Enter URL to analyze (e.g. https://example.com)")
+    url_input.setPlaceholderText(tr("scan_placeholder"))
     url_input.setMinimumHeight(48)
     url_input.returnPressed.connect(on_analyze)
     input_row.addWidget(url_input)
 
-    analyze_btn = QPushButton("Scan")
+    analyze_btn = QPushButton(tr("scan_button"))
     analyze_btn.setObjectName("analyze_btn")
     analyze_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     analyze_btn.setMinimumHeight(48)
@@ -159,7 +154,7 @@ def build_scan_page(on_analyze: Callable[[], None]) -> tuple[QWidget, ScanPageRe
     recent_wrapper = QVBoxLayout(recent_section)
     recent_wrapper.setContentsMargins(0, 0, 0, 0)
     recent_wrapper.setSpacing(8)
-    recent_header = QLabel("Recent Analyses")
+    recent_header = QLabel(tr("scan_recent"))
     recent_header.setFont(QFont("Segoe UI", 14, QFont.Weight.Bold))
     recent_header.setStyleSheet(f"color: {Colors.TEXT_SECONDARY};")
     recent_wrapper.addWidget(recent_header)
@@ -180,6 +175,19 @@ def build_scan_page(on_analyze: Callable[[], None]) -> tuple[QWidget, ScanPageRe
     )
 
 
+def _header_button(
+    text: str,
+    obj_name: str,
+    on_click: Callable[[], None],
+) -> QPushButton:
+    btn = QPushButton(text)
+    btn.setObjectName(obj_name)
+    btn.setCursor(Qt.CursorShape.PointingHandCursor)
+    btn.setMinimumHeight(36)
+    btn.clicked.connect(on_click)
+    return btn
+
+
 def build_history_page(
     on_export: Callable[[], None],
     on_clear: Callable[[], None],
@@ -193,26 +201,16 @@ def build_history_page(
     layout.setContentsMargins(32, 28, 32, 28)
     layout.setSpacing(20)
 
-    title = QLabel("Analysis History")
+    title = QLabel(tr("history_title"))
     title.setFont(QFont("Segoe UI", 20, QFont.Weight.Bold))
     layout.addWidget(title)
 
     header_row = QHBoxLayout()
-    subtitle = QLabel("All past URL analyses")
+    subtitle = QLabel(tr("history_subtitle"))
     subtitle.setStyleSheet(f"color: {Colors.TEXT_SECONDARY};")
     header_row.addWidget(subtitle, 1)
-    export_btn = QPushButton("Export CSV")
-    export_btn.setObjectName("action_btn")
-    export_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-    export_btn.setMinimumHeight(36)
-    export_btn.clicked.connect(on_export)
-    header_row.addWidget(export_btn)
-    clear_btn = QPushButton("Clear All")
-    clear_btn.setObjectName("danger_btn")
-    clear_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-    clear_btn.setMinimumHeight(36)
-    clear_btn.clicked.connect(on_clear)
-    header_row.addWidget(clear_btn)
+    header_row.addWidget(_header_button(tr("history_export"), "action_btn", on_export))
+    header_row.addWidget(_header_button(tr("history_clear"), "danger_btn", on_clear))
     layout.addLayout(header_row)
 
     history_layout = QVBoxLayout()
@@ -228,7 +226,7 @@ def _build_key_field(label_text: str, parent: QVBoxLayout) -> QLineEdit:
     label.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
     parent.addWidget(label)
     field = QLineEdit()
-    field.setPlaceholderText("Paste your API key here...")
+    field.setPlaceholderText(tr("settings_key_hint"))
     field.setMinimumHeight(44)
     field.setEchoMode(QLineEdit.EchoMode.Password)
     parent.addWidget(field)
@@ -248,13 +246,19 @@ def build_settings_page(
     layout.setContentsMargins(32, 28, 32, 28)
     layout.setSpacing(20)
 
-    title = QLabel("Settings")
+    title = QLabel(tr("settings_title"))
     title.setFont(QFont("Segoe UI", 20, QFont.Weight.Bold))
     layout.addWidget(title)
-    layout.addSpacing(8)
-    detailed_cb = QCheckBox("Default to detailed result view")
+    lang_lbl = QLabel(tr("settings_language"))
+    lang_lbl.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
+    layout.addWidget(lang_lbl)
+    lang_combo = QComboBox()
+    lang_combo.addItem("Português (BR)", "pt-br")
+    lang_combo.addItem("English", "en")
+    lang_combo.setMinimumHeight(40)
+    layout.addWidget(lang_combo)
+    detailed_cb = QCheckBox(tr("settings_detailed"))
     layout.addWidget(detailed_cb)
-    layout.addSpacing(8)
 
     card = QFrame()
     card.setObjectName("settings_card")
@@ -265,18 +269,13 @@ def build_settings_page(
     cl = QVBoxLayout(card)
     cl.setContentsMargins(24, 20, 24, 20)
     cl.setSpacing(8)
-    ct = QLabel("Threat Intelligence APIs")
+    ct = QLabel(tr("settings_apis"))
     ct.setFont(QFont("Segoe UI", 13, QFont.Weight.Bold))
     cl.addWidget(ct)
-    ch = QLabel("Optional. Enables checking URLs against known threat databases.")
-    ch.setStyleSheet(f"color: {Colors.TEXT_MUTED}; font-size: 11px;")
-    ch.setWordWrap(True)
-    cl.addWidget(ch)
-    cl.addSpacing(8)
-    gsb_input = _build_key_field("Google Safe Browsing API Key", cl)
-    vt_input = _build_key_field("VirusTotal API Key", cl)
+    gsb_input = _build_key_field(tr("settings_gsb"), cl)
+    vt_input = _build_key_field(tr("settings_vt"), cl)
     btn_row = QHBoxLayout()
-    save_btn = QPushButton("Save Settings")
+    save_btn = QPushButton(tr("settings_save"))
     save_btn.setObjectName("analyze_btn")
     save_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     save_btn.setMinimumHeight(44)
@@ -297,4 +296,5 @@ def build_settings_page(
         save_btn=save_btn,
         status_label=status_label,
         detailed_check=detailed_cb,
+        language_combo=lang_combo,
     )
