@@ -417,7 +417,6 @@ function tick(){
 }
 requestAnimationFrame(tick);
 
-window.addEventListener('focus',()=>document.body.classList.remove('unfocused'));
 window.addEventListener('blur',()=>document.body.classList.add('unfocused'));
 
 const tabs=$$('nav button[role=tab]'),pill=$('#pill');
@@ -444,8 +443,7 @@ $('#btn-wmin').addEventListener('click',()=>{if(api)api.win_action('minimize')})
 $('#btn-wclose').addEventListener('click',()=>{if(api)api.win_action('close')});
 $('#btn-wmax').addEventListener('click',async()=>{
   if(!api)return;
-  const isMax=await api.win_action('maximize');
-  updateMaxBtn(isMax);
+  try{const isMax=await api.win_action('maximize');updateMaxBtn(isMax)}catch{}
 });
 function updateMaxBtn(isMax){
   const svg=isMax?'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="2" width="8" height="8" rx="1.5"/><path d="M3 6v5.5a1.5 1.5 0 001.5 1.5H10"/></svg>':'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/></svg>';
@@ -498,7 +496,7 @@ btnAnalyze.addEventListener('click',()=>{
   startAnalysis();
 });
 urlInput.addEventListener('keydown',e=>{if(e.key==='Enter')btnAnalyze.click()});
-document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key==='v')urlInput.focus()});
+document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key==='v'){const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))return;urlInput.focus()}});
 $('#btn-paste').addEventListener('click',async()=>{try{const t=await navigator.clipboard.readText();if(t){urlInput.value=t;urlInput.dispatchEvent(new Event('input'));urlInput.focus()}}catch{}});
 
 function showBanner(msg,type){banner.className='banner vis '+type;banner.textContent=msg}

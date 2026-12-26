@@ -108,7 +108,6 @@ class Bridge:
                     self._settings.set(key, str(val))
                 else:
                     self._settings.delete(key)
-            self._settings.set("onboarding_complete", "true")
             return True
         return False
 
@@ -128,18 +127,22 @@ class Bridge:
             return "0.1.0"
 
     def win_action(self, action: str) -> bool:
-        import ctypes
+        try:
+            import ctypes
 
-        if action in ("minimize", "close") and self._window:
-            getattr(self._window, {"minimize": "minimize", "close": "destroy"}[action])()
-            return True
-        u = ctypes.windll.user32
-        h = u.GetForegroundWindow()
-        z = bool(u.IsZoomed(h))
-        if action == "query":
-            return z
-        u.ShowWindow(h, 9 if z else 3)
-        return not z
+            if action in ("minimize", "close") and self._window:
+                getattr(self._window, {"minimize": "minimize", "close": "destroy"}[action])()
+                return True
+            if action not in ("maximize", "query"):
+                return False
+            u = ctypes.windll.user32
+            z = bool(u.IsZoomed(h := u.GetForegroundWindow()))
+            if action == "query":
+                return z
+            u.ShowWindow(h, 9 if z else 3)
+            return not z
+        except Exception:
+            return False
 
 
 def html_path() -> Path:
@@ -239,7 +242,7 @@ def _format_proof(ind: ThreatIndicator) -> str:
         if m:
             return f"Entropia: {m.group(1).replace('.', ',')} bits"
     if t == "suspicious_redirect":
-        m = re.search(r":\s*(\S+)\s*→\s*(\S+)", desc)
+        m = re.search(r":\s*(\S+)\s*->\s*(\S+)", desc)
         if m:
             return f"Redireciona de {m.group(1)} para {m.group(2)}"
     m = re.search(r"(\d+)", desc)
@@ -253,11 +256,8 @@ def _format_proof(ind: ThreatIndicator) -> str:
 
 
 def _serialize(result: AnalysisResult) -> dict[str, Any]:
-    score = result.score.value
-    indicators = result.indicators
+    score, indicators, url = result.score.value, result.indicators, result.url
     v = _get_verdict(score, len(indicators))
-    url = result.url
-
     if not indicators:
         summary = "Nenhum sinal encontrado"
     else:

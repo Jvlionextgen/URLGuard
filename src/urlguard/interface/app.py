@@ -51,7 +51,8 @@ def _patch_frameless() -> None:
         if not hwnd:
             return
         style = ctypes.windll.user32.GetWindowLongW(hwnd, -16)
-        style |= 0x00040000  # WS_THICKFRAME
+        ws_thickframe = 0x00040000
+        style |= ws_thickframe
         ctypes.windll.user32.SetWindowLongW(hwnd, -16, style)
         ctypes.windll.user32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, 0x0027)
         dark = 0x000A0909
