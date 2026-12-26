@@ -22,7 +22,9 @@ from urlguard.infrastructure import (
     VirusTotalProvider,
     check_for_update,
 )
+from urlguard.interface.i18n import set_language
 from urlguard.interface.main_window import MainWindow
+from urlguard.interface.onboarding import OnboardingDialog
 from urlguard.interface.theme import build_stylesheet
 
 
@@ -65,6 +67,18 @@ def main() -> None:
     base = _data_dir()
     repository = JsonFileAnalysisRepository(base / "history.json")
     settings = JsonFileSettingsRepository(base / "settings.json")
+    set_language(settings.get("language") or "pt-br")
+
+    if not settings.get("onboarding_complete"):
+        dialog = OnboardingDialog()
+        if dialog.exec():
+            gsb, vt = dialog.api_keys()
+            if gsb:
+                settings.set("gsb_api_key", gsb)
+            if vt:
+                settings.set("vt_api_key", vt)
+            settings.set("onboarding_complete", "true")
+
     network_checker = HttpNetworkChecker()
     providers = _build_providers(settings)
 
