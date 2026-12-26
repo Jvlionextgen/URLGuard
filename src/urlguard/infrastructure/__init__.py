@@ -1,3 +1,4 @@
+from urlguard.infrastructure.connectivity import is_online
 from urlguard.infrastructure.network import HttpNetworkChecker
 from urlguard.infrastructure.repositories import (
     InMemoryAnalysisRepository,
@@ -16,4 +17,5 @@ __all__ = [
     "JsonFileAnalysisRepository",
     "JsonFileSettingsRepository",
     "VirusTotalProvider",
+    "is_online",
 ]
