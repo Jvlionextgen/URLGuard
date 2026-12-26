@@ -6,6 +6,8 @@ from collections import Counter
 from dataclasses import dataclass
 from urllib.parse import urlparse
 
+import tldextract
+
 from urlguard.domain.enums import IndicatorType, RiskLevel
 from urlguard.domain.exceptions import InvalidScoreError, InvalidURLError, InvalidWeightError
 
@@ -61,17 +63,16 @@ class URLComponents:
     def registered_domain(self) -> str:
         if self.is_ip_address:
             return self.host
-        parts = self.host.split(".")
-        if len(parts) >= 2:
-            return ".".join(parts[-2:])
+        ext = tldextract.extract(self.host)
+        if ext.domain and ext.suffix:
+            return f"{ext.domain}.{ext.suffix}"
         return self.host
 
     @property
     def tld(self) -> str:
         if self.is_ip_address:
             return ""
-        parts = self.host.split(".")
-        return parts[-1] if parts else ""
+        return tldextract.extract(self.host).suffix or ""
 
     @property
     def path_depth(self) -> int:

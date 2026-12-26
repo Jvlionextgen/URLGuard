@@ -17,11 +17,11 @@ class RiskLevel(Enum):
     def from_score(score: int) -> "RiskLevel":
         if score < 0 or score > 100:
             raise InvalidScoreError(score)
-        if score <= 25:
+        if score <= 29:
             return RiskLevel.LOW
-        if score <= 50:
+        if score <= 69:
             return RiskLevel.MEDIUM
-        if score <= 80:
+        if score <= 89:
             return RiskLevel.HIGH
         return RiskLevel.CRITICAL
 

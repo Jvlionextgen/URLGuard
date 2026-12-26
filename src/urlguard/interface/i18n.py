@@ -124,6 +124,67 @@ _EN: dict[str, str] = {
 
 _LANGS: dict[str, dict[str, str]] = {"pt-br": _PT_BR, "en": _EN}
 
+SEVERITY_PT: dict[str, str] = {
+    "LOW": "Baixa",
+    "MEDIUM": "Média",
+    "HIGH": "Alta",
+    "CRITICAL": "Alta",
+}
+
+INDICATOR_PT: dict[str, tuple[str, str]] = {
+    "entropy": ("Endereço parece gerado ao acaso", "Sites falsos às vezes usam nomes aleatórios"),
+    "ip_address": (
+        "Usa endereço IP em vez de domínio",
+        "Sites legítimos raramente usam IP no endereço",
+    ),
+    "homoglyph": (
+        "Letras trocadas para imitar outro site",
+        "Caracteres parecidos substituem letras do domínio original",
+    ),
+    "path_depth": (
+        "Caminho muito longo na URL",
+        "URLs de phishing costumam ter caminhos profundos",
+    ),
+    "suspicious_keyword": (
+        "Palavra suspeita na URL",
+        "Termos como login ou verify são comuns em golpes",
+    ),
+    "suspicious_tld": (
+        "Extensão de domínio suspeita",
+        "Alguns domínios são mais usados em sites fraudulentos",
+    ),
+    "no_https": ("Conexão não é segura", "O site não usa criptografia para proteger seus dados"),
+    "redirect_chain": (
+        "Vários redirecionamentos detectados",
+        "O link passa por vários sites antes do destino final",
+    ),
+    "ssl_invalid": (
+        "Certificado de segurança inválido",
+        "O certificado SSL do site está expirado ou é falso",
+    ),
+    "suspicious_redirect": (
+        "Redirecionamento suspeito",
+        "O link leva a um site diferente do esperado",
+    ),
+    "punycode": (
+        "Domínio usa caracteres internacionais",
+        "Caracteres especiais podem disfarçar o endereço real",
+    ),
+    "excessive_subdomains": (
+        "Muitos subdomínios na URL",
+        "Excesso de subdomínios é comum em phishing",
+    ),
+    "url_shortener": ("Link encurtado", "Encurtadores escondem o destino real do link"),
+    "google_safe_browsing": (
+        "Listado no Google Safe Browsing",
+        "O Google identificou este site como perigoso",
+    ),
+    "virustotal": (
+        "Detectado pelo VirusTotal",
+        "Mecanismos de segurança marcaram este site como ameaça",
+    ),
+}
+
 
 def set_language(lang: str) -> None:
     global _current

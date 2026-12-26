@@ -9,6 +9,7 @@ description = "Cybersecurity tool that analyzes URLs and identifies phishing ind
 requires-python = ">=3.12"
 dependencies = [
     "httpx>=0.27",
+    "tldextract>=5.0",
 ]
 
 [project.optional-dependencies]
@@ -43,7 +44,7 @@ warn_return_any = true
 warn_unused_configs = true
 
 [[tool.mypy.overrides]]
-module = ["webview", "webview.*", "httpx", "httpx.*"]
+module = ["webview", "webview.*", "httpx", "httpx.*", "tldextract", "tldextract.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
